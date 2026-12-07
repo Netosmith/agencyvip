@@ -767,6 +767,7 @@ function catalogFilters(){
   fill(state,states,'Todos');fillCities();apply();
  }
  form.addEventListener('submit',e=>{e.preventDefault();apply();});
+ [precoMin,precoMax,idadeMin,idadeMax].forEach(input=>input.addEventListener('input',apply));
  form.addEventListener('change',e=>{if(e.target===state){city.value='';fillCities();}apply();});
  function reset(){form.reset();fillCities();clearLocation();apply();}
  form.querySelector('[data-clear-filters]').addEventListener('click',reset);
