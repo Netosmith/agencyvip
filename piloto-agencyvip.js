@@ -25,7 +25,14 @@
   }
   if(data!==undefined)headers['Content-Type']='application/json';
   const res=await fetch(project+path,{method,headers,body:data===undefined?undefined:JSON.stringify(data),cache:'no-store',referrerPolicy:'no-referrer',redirect:'error'});
-  if(!res.ok)throw Error('Falha na solicitação');
+  if(!res.ok){
+   const failure=new Error('Falha na solicitação');
+   failure.status=res.status;
+   const detail=await res.json().catch(()=>null);
+   const code=detail?.error_code??res.headers.get('x-sb-error-code');
+   if(typeof code==='string'&&/^[a-z0-9_]{1,64}$/.test(code))failure.code=code;
+   throw failure;
+  }
   if(res.status===204)return null;
   return res.json();
  }
@@ -304,9 +311,17 @@
   return action(e.submitter,async()=>{
    const email=get('email').value.trim(),password=get('password').value;
    get('password').value='';
-   acceptSession(await api('/auth/v1/token?grant_type=password',{data:{email,password}}));
-   try{await showAccess();}catch(err){token=null;throw err;}
-  },'Não foi possível entrar. Confira os dados e se seu convite já foi aceito.');
+   try{acceptSession(await api('/auth/v1/token?grant_type=password',{data:{email,password}}));}
+   catch(err){
+    token=null;
+    if(err.code==='invalid_credentials')say('E-mail ou senha não foram aceitos. Confira a senha desta conta e se o navegador não preencheu outra.');
+    else if(err.code==='email_not_confirmed')say('O e-mail ainda não está confirmado nesta conta de teste.');
+    else if(err.status===429)say('Muitas tentativas em pouco tempo. Aguarde um pouco antes de tentar novamente.');
+    else say('Não foi possível verificar o login agora. Se persistir, fale com o responsável pelo piloto.');
+    return;
+   }
+   try{await showAccess();}catch{token=null;show('signin');say('A senha foi aceita, mas não foi possível carregar as permissões do piloto.');}
+  },'Não foi possível entrar no piloto agora.');
  });
  get('logout').addEventListener('click',()=>action(get('logout'),async()=>{
   try{await api('/auth/v1/logout?scope=local',{authorized:true});}catch{}
