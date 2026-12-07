@@ -709,6 +709,9 @@ function bindSubscriberFavoritesList(){
  }
  window.addEventListener('storage',e=>{if([subscriberFavoritesKey,reviewKey,localPhotosKey,null].includes(e.key))render();});
  window.addEventListener('pageshow',render);
+ const openFavorites=()=>{if(location.hash==='#meus-favoritos')el('meus-favoritos').open=true;};
+ window.addEventListener('hashchange',openFavorites);
+ openFavorites();
  render();
 }
 const avDecimal=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
@@ -1703,12 +1706,12 @@ if(pid!==null){
  renderAccountPage();
 } else if(sub) {
  document.title='Área de assinantes | Agency VIP';
- layout('Assinante','<a href="#vitrine">Minha vitrine</a>','<div class="av-subscriber-start"><section class="av-surface av-section"><h2>Minha assinatura</h2><p>Fotos VIP gerais, avaliações e perfis favoritos. O VIP Ouro é opcional, por perfil, e aparece na ficha de cada anunciante.</p><p class="av-micro">Prévia da área de assinantes, sem cadastro ou cobrança.</p></section><details class="av-surface av-section av-favorites-list"><summary>Meus favoritos</summary><div id="av-subscriber-favorites-list" aria-live="polite"></div></details></div>');
+ layout('Assinante','<a href="#vitrine">Minha vitrine</a><a href="#meus-favoritos">Meus favoritos</a>','<div class="av-subscriber-start"><section class="av-surface av-section"><h2>Minha assinatura</h2><p>Fotos VIP gerais, avaliações e perfis favoritos. O VIP Ouro é opcional, por perfil, e aparece na ficha de cada anunciante.</p><p class="av-micro">Prévia da área de assinantes, sem cadastro ou cobrança.</p></section><details class="av-surface av-section av-favorites-list" id="meus-favoritos"><summary>Meus favoritos</summary><div id="av-subscriber-favorites-list" aria-live="polite"></div></details></div>');
  root.querySelector('main').classList.add('av-subscriber-catalog');
  catalog.classList.remove('section','wrap');
  catalog.querySelector('#av-vitrine-title').textContent='Vitrine VIP';
  catalog.querySelectorAll('.portfolio-link').forEach((a,i)=>a.setAttribute('href',link('0'+(i+1),true)));
- root.querySelector('main').append(catalog);
+ root.querySelector('main').prepend(catalog);
  bindSubscriberFavoritesList();
  bindCatalog();
 } else if(mode==='admin'){
