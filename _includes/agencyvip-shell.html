@@ -345,6 +345,17 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-subscriber-panel[hidden]{display:none}
 .av-subscriber-panel p{margin:.3rem 0}
 @media(max-width:560px){.nav>.wrap{flex-wrap:wrap;padding-block:.38rem}.nav .actions{margin-left:auto}.nav .av-account-top{flex-basis:100%;justify-content:flex-end}.av-account-top a,.av-account-top button{min-height:36px}.av-routebar .av-account-top{flex-wrap:wrap}}
+
+.av-account-register{width:min(100%,660px)}
+.av-reg-group{padding:.65rem .8rem .8rem;border:1px solid var(--line);border-radius:.72rem;min-width:0;background:var(--paper)}
+.av-reg-group legend{padding:0 .25rem;color:var(--gold);font-weight:750}
+.av-reg-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem .65rem}
+.av-reg-fields label{display:grid;gap:.18rem;min-width:0}
+.av-reg-fields input,.av-reg-fields select{width:100%;min-width:0;min-height:43px;border:1px solid var(--edge);border-radius:.48rem;background:var(--panel);color:var(--white);padding:.37rem .48rem;font:inherit}
+.av-reg-wide{grid-column:1/-1}
+.av-account-card .av-reg-example{min-height:38px;padding:.38rem .6rem}
+.av-reg-note{margin:.45rem 0;line-height:1.4}
+@media(max-width:460px){.av-reg-group{padding:.55rem .6rem}.av-reg-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -430,19 +441,52 @@ const declared=document.querySelector('meta[name="av-audience"]').content;
 const audience=['visitante','assinante','anunciante','admin','entrar','cadastro'].includes(declared)?declared:'visitante';
 const legacy=q.get('ambiente'), internal=q.get('interno')==='1';
 const routes={visitante:'./visitante.html',assinante:'./assinante.html',anunciante:'./anunciante.html',entrar:'./entrar.html',cadastro:'./cadastro-assinante.html'};
-const subscriberAccountKey='agencyvip-demo-subscriber-account-v1',subscriberSessionKey='agencyvip-demo-subscriber-session-v1';
+const subscriberAccountKey='agencyvip-demo-subscriber-account-v1',subscriberSessionKey='agencyvip-demo-subscriber-session-v1',subscriberProfilesKey='agencyvip-demo-subscriber-profiles-v2';
 const sampleSubscriber='visitante-demo',sampleSubscriberPin='1234';
+const subscriberStates='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
 function normalizeSubscriberName(value){return String(value??'').trim().toLowerCase();}
 function isSubscriberName(value){return /^[a-z0-9][a-z0-9-]{2,24}$/.test(value);}
-function savedSubscriber(db=storage()){
+function isDemoEmail(value){return /^[a-z0-9._+-]{1,64}@(?:example\.(?:com|net|org)|teste\.invalid)$/.test(value);}
+function readSubscriberProfiles(db=storage()){
+ try{
+  const p=JSON.parse(db?.getItem(subscriberProfilesKey)??'null');
+  return {last:typeof p?.last==='string'?p.last:'',rows:Array.isArray(p?.rows)?p.rows.filter(v=>v&&isSubscriberName(v.alias)&&v.alias!==sampleSubscriber&&isDemoEmail(v.email)&&/^[0-9a-f]{32}$/.test(v.salt)&&/^[0-9a-f]{64}$/.test(v.pinHash)).slice(0,20):[]};
+ }catch{return {last:'',rows:[]};}
+}
+function legacySubscriber(db){
  try{const value=db?.getItem(subscriberAccountKey)??'';return isSubscriberName(value)&&value!==sampleSubscriber?value:'';}catch{return '';}
 }
-function currentSubscriber(db=storage(),now=Date.now()){
- try{const s=JSON.parse(db?.getItem(subscriberSessionKey)??'null');return s&&Number.isFinite(s.until)&&s.until>now&&(s.alias===sampleSubscriber||(isSubscriberName(s.alias)&&s.alias===savedSubscriber(db)))?s.alias:'';}catch{return '';}
+function savedSubscriber(db=storage()){
+ const p=readSubscriberProfiles(db);return p.rows.some(r=>r.alias===p.last)?p.last:legacySubscriber(db);
 }
-function signInDemo(alias,pin,db=storage(),now=Date.now()){
- if(pin!==sampleSubscriberPin||(alias!==sampleSubscriber&&(!alias||alias!==savedSubscriber(db))))return false;
- try{if(!db)return false;db.setItem(subscriberSessionKey,JSON.stringify({alias,until:now+12*60*60*1000}));return true;}catch{return false;}
+function subscriberProfile(alias,db=storage()){return readSubscriberProfiles(db).rows.find(r=>r.alias===alias)??null;}
+function currentSubscriber(db=storage(),now=Date.now()){
+ try{const s=JSON.parse(db?.getItem(subscriberSessionKey)??'null');return s&&Number.isFinite(s.until)&&s.until>now&&(s.alias===sampleSubscriber||(isSubscriberName(s.alias)&&(!!subscriberProfile(s.alias,db)||s.alias===legacySubscriber(db))))?s.alias:'';}catch{return '';}
+}
+const hexSubscriber=bytes=>[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
+async function subscriberPinHash(pin,salt){return hexSubscriber(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin))));}
+async function newSubscriberProfile(data,pin,db=storage()){
+ if(!db)return 'Não foi possível abrir o cadastro neste navegador.';
+ const p=readSubscriberProfiles(db);
+ if(p.rows.some(r=>r.alias===data.alias||r.email===data.email))return 'Esse usuário ou e-mail de teste já foi cadastrado neste navegador. Use Entrar ou escolha outro.';
+ if(p.rows.length>=20)return 'Este navegador chegou ao limite de cadastros de teste. Use uma conta já cadastrada.';
+ const salt=hexSubscriber(crypto.getRandomValues(new Uint8Array(16))),pinHash=await subscriberPinHash(pin,salt);
+ const current=readSubscriberProfiles(db);
+ if(current.rows.some(r=>r.alias===data.alias||r.email===data.email)||current.rows.length>=20)return 'O cadastro já existe ou o limite de teste foi atingido.';
+ db.setItem(subscriberProfilesKey,JSON.stringify({last:data.alias,rows:[...current.rows,{...data,salt,pinHash}]}));
+ const active=currentSubscriber(db);if(active===data.alias)db.removeItem(subscriberSessionKey);
+ return '';
+}
+async function signInDemo(identity,pin,db=storage(),now=Date.now()){
+ try{
+  if(!db)return false;
+  const found=readSubscriberProfiles(db).rows.find(r=>r.alias===identity||r.email===identity);
+  const alias=found?.alias??identity,legacy=legacySubscriber(db);
+  if(found){
+   if(!/^[0-9]{6}$/.test(pin)||await subscriberPinHash(pin,found.salt)!==found.pinHash)return false;
+  }else if(pin!==sampleSubscriberPin||(alias!==sampleSubscriber&&(!legacy||legacy!==alias)))return false;
+  db.setItem(subscriberSessionKey,JSON.stringify({alias,until:now+12*60*60*1000}));return true;
+ }catch{return false;}
 }
 function subscriberReturn(profile,section){
  const validProfile=/^0[1-7]$/.test(profile??'')?profile:'';
@@ -721,34 +765,69 @@ function refreshCardPulse(){
 function bindPublicAccount(){
  const n=el('av-public-account');
  function draw(){if(!n)return;n.innerHTML=currentSubscriber()?'<a class="av-account-primary" href="./assinante.html#vitrine">Minha conta</a>':'<a href="./entrar.html">Entrar</a><a class="av-account-primary" href="./cadastro-assinante.html">Cadastrar</a>';}
- window.addEventListener('storage',e=>{if(e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===null)draw();});draw();
+ window.addEventListener('storage',e=>{if(e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===subscriberProfilesKey||e.key===null)draw();});draw();
 }
 function renderAccountPage(){
  const registering=mode==='cadastro',profile=q.get('perfil'),section=q.get('secao'),dest=subscriberReturn(profile,section);
  const loginLink=accountUrl('entrar',profile,section),registerLink=accountUrl('cadastro',profile,section);
  const title=registering?'Cadastro de assinante':'Entrar como assinante';
  document.title=title+' | Agency VIP';
- const form='<form class="av-demo-form" id="av-subscriber-auth"><label>Usuário de demonstração <input name="alias" required type="text" autocomplete="off" maxlength="25" autocapitalize="none" spellcheck="false" placeholder="Ex.: leitor-demo"></label>'+
- (registering?'<p class="av-micro">Escolha um apelido fictício de 3 a 25 caracteres. Use letras sem acento, números ou hífen.</p>':'<label>Código de teste <input name="pin" type="text" inputmode="numeric" maxlength="4" autocomplete="off" required placeholder="1234"></label><p class="av-micro">Código de demonstração: <strong>1234</strong>. Não use uma senha pessoal.</p>')+
+ const accountFields=registering
+  ? '<button type="button" class="btn outline av-reg-example" id="av-fill-subscriber">Preencher com dados de exemplo</button>'+
+    '<fieldset class="av-reg-group"><legend>Seu perfil de teste</legend><div class="av-reg-fields">'+
+    '<label>Nome de exibição<input name="display" type="text" minlength="2" maxlength="40" required autocomplete="off" placeholder="Ex.: Alex Demo"></label>'+
+    '<label>Usuário<input name="alias" type="text" required maxlength="25" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ex.: leitor-demo"></label>'+
+    '<label class="av-reg-wide">E-mail fictício<input name="email" type="email" required maxlength="90" autocomplete="off" placeholder="Ex.: leitor@example.com"><small>Use um endereço de teste, como @example.com. Não é enviado e-mail.</small></label>'+
+    '<label>Estado (opcional)<select name="uf"><option value="">Não informar</option>'+subscriberStates.map(uf=>'<option>'+uf+'</option>').join('')+'</select></label>'+
+    '<label>Cidade (opcional)<input name="city" type="text" maxlength="45" autocomplete="off" placeholder="Ex.: Rio Verde"></label></div></fieldset>'+
+    '<fieldset class="av-reg-group"><legend>Código de acesso</legend><div class="av-reg-fields"><label>Crie um PIN de teste<input name="pin" type="password" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6 números"></label>'+
+    '<label>Confirme o PIN<input name="confirmation" type="password" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Repita os 6 números"></label></div></fieldset>'+
+    '<label class="av-check"><input name="adult" type="checkbox" required> Confirmo que tenho 18 anos ou mais.</label>'
+  : '<label>Usuário ou e-mail fictício<input name="identity" required type="text" autocomplete="off" maxlength="90" autocapitalize="none" spellcheck="false" placeholder="Usuário ou e-mail de teste"></label>'+
+    '<label>Código de teste<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required placeholder="Seu PIN de teste"></label>'+
+    '<p class="av-micro">Use o PIN que criou no cadastro. Cadastros antigos de teste continuam com o código 1234.</p>';
+ const form='<form class="av-demo-form" id="av-subscriber-auth">'+accountFields+
  '<button class="btn primary" type="submit">'+(registering?'Criar cadastro de teste':'Entrar')+'</button><p id="av-subscriber-auth-status" class="av-status" role="status"></p></form>';
  layout('Assinantes','<a href="./index.html">Voltar à vitrine pública</a>',
-   '<section class="av-surface av-section av-account-card"><div class="eyebrow">Agency VIP · Área de assinantes</div><h1>'+title+'</h1><p>'+(registering?'Crie um cadastro fictício para experimentar a área de assinantes.':'Entre com o usuário que você cadastrou neste navegador ou use a conta de teste.')+'</p>'+form+
-   '<div class="av-account-secondary">'+(registering?'<a href="'+loginLink+'">Já tenho cadastro</a>':'<a href="'+registerLink+'">Criar cadastro</a><button type="button" class="btn outline" id="av-subscriber-example">Entrar com conta de teste</button>')+'</div><p class="av-micro">A assinatura mensal será oferecida futuramente. Nenhuma cobrança é feita na demonstração. Não informe dados reais.</p></section>');
- const f=el('av-subscriber-auth'),status=el('av-subscriber-auth-status'),example=el('av-subscriber-example');
- if(!registering)f.elements.alias.value=savedSubscriber();
- const enter=(alias,pin)=>{
-  if(signInDemo(alias,pin))location.assign(dest);
-  else status.textContent='Confira o usuário de demonstração e o código 1234, ou use a conta de teste.';
- };
+   '<section class="av-surface av-section av-account-card'+(registering?' av-account-register':'')+'"><div class="eyebrow">Agency VIP · Área de assinantes</div><h1>'+title+'</h1><p>'+(registering?'Use só dados fictícios e um PIN que não seja pessoal. O cadastro fica neste navegador.':'Entre com o usuário ou e-mail fictício cadastrado neste navegador.')+'</p>'+form+
+   '<div class="av-account-secondary">'+(registering?'<a href="'+loginLink+'">Já tenho cadastro</a>':'<a href="'+registerLink+'">Criar cadastro</a><button type="button" class="btn outline" id="av-subscriber-example">Entrar com conta de teste</button>')+'</div><p class="av-micro av-reg-note">A assinatura mensal será oferecida futuramente. Nenhuma cobrança é feita na demonstração.</p></section>');
+ const f=el('av-subscriber-auth'),status=el('av-subscriber-auth-status'),example=el('av-subscriber-example'),prefill=el('av-fill-subscriber');
+ const submit=f.querySelector('button[type="submit"]');
+ let busy=false;
+ if(!registering)f.elements.identity.value=savedSubscriber();
+ async function enter(identity,pin){
+  if(await signInDemo(identity,pin))location.assign(dest);
+  else status.textContent='Usuário, e-mail de teste ou PIN incorreto.';
+ }
+ async function run(action){
+  if(busy)return;busy=true;submit.disabled=true;if(example)example.disabled=true;
+  try{await action();}catch{status.textContent='Não foi possível concluir neste navegador.';}
+  finally{busy=false;submit.disabled=false;if(example)example.disabled=false;}
+ }
  f.addEventListener('submit',e=>{
-  e.preventDefault();const alias=normalizeSubscriberName(f.elements.alias.value);
-  if(!isSubscriberName(alias)){status.textContent='Informe um apelido fictício de 3 a 25 caracteres, sem espaços ou acentos.';return;}
-  if(!registering){enter(alias,f.elements.pin.value.trim());return;}
-  if(alias===sampleSubscriber){status.textContent='Esse nome é reservado para a conta de teste. Escolha outro apelido.';return;}
-  try{const db=storage();if(!db)throw Error();db.setItem(subscriberAccountKey,alias);location.assign(loginLink);}
-  catch{status.textContent='Não foi possível salvar o cadastro neste navegador.';}
+  e.preventDefault();
+  run(async()=>{
+   const pin=f.elements.pin.value.trim();
+   if(!registering){await enter(normalizeSubscriberName(f.elements.identity.value),pin);return;}
+   const alias=normalizeSubscriberName(f.elements.alias.value),email=normalizeSubscriberName(f.elements.email.value),display=f.elements.display.value.trim(),uf=f.elements.uf.value,city=f.elements.city.value.trim();
+   if(!isSubscriberName(alias)||alias===sampleSubscriber){status.textContent='Escolha um usuário fictício de 3 a 25 caracteres: letras sem acento, números ou hífen.';return;}
+   if(display.length<2||display.length>40){status.textContent='Informe um nome de exibição de 2 a 40 caracteres.';return;}
+   if(!isDemoEmail(email)){status.textContent='Use um e-mail fictício como leitor@example.com.';return;}
+   if(!/^[0-9]{6}$/.test(pin)||pin!==f.elements.confirmation.value.trim()){status.textContent='Os dois campos precisam ter o mesmo PIN de seis números.';return;}
+   const error=await newSubscriberProfile({alias,email,display,uf:subscriberStates.includes(uf)?uf:'',city:city.slice(0,45)},pin);
+   if(error){status.textContent=error;return;}
+   location.assign(loginLink);
+  });
  });
- example?.addEventListener('click',()=>enter(sampleSubscriber,sampleSubscriberPin));
+ prefill?.addEventListener('click',()=>{
+  const p=readSubscriberProfiles(),used=new Set(p.rows.flatMap(r=>[r.alias,r.email]));let n=1;
+  while(used.has('leitor-demo-'+n)||used.has('leitor'+n+'@example.com'))n++;
+  f.elements.display.value='Alex Demo';
+  f.elements.alias.value='leitor-demo-'+n;f.elements.email.value='leitor'+n+'@example.com';
+  f.elements.uf.value='GO';f.elements.city.value='Rio Verde';f.elements.pin.value=f.elements.confirmation.value='246810';
+  status.textContent='Dados fictícios preenchidos. O PIN de exemplo é 246810. Confirme a maioridade para continuar.';
+ });
+ example?.addEventListener('click',()=>run(()=>enter(sampleSubscriber,sampleSubscriberPin)));
 }
 function layout(label,back,body,extra=''){
   el('site').innerHTML='<div class="av-routebar"><div class="wrap"><a class="brand" href="'+roleHome+'" aria-label="Agency VIP, início deste ambiente"><img class="av-brand-mark" src="./agencyvip-logo.svg#monograma" alt="" width="43" height="32" decoding="async"><span class="wordmark">AGENCY <b>VIP</b></span></a><span class="av-role-label">'+label+' · DEMONSTRAÇÃO 18+</span>'+back+'<div class="av-theme-picker" role="group" aria-label="Tema da página"><button type="button" data-av-theme="light" aria-pressed="true" aria-label="Tema claro">Claro</button><button type="button" data-av-theme="dark" aria-pressed="false" aria-label="Tema escuro">Escuro</button></div></div></div>';
@@ -760,14 +839,17 @@ function layout(label,back,body,extra=''){
    rail.append(account);
    const panel=el('av-subscriber-panel'),toggle=el('av-toggle-subscriber');
    if(panel&&toggle){
-    el('av-subscriber-name').textContent=currentSubscriber();
+    const alias=currentSubscriber(),member=subscriberProfile(alias);
+    el('av-subscriber-name').textContent=member?.display||alias;
+    const info=el('av-subscriber-account-info');
+    if(info){info.textContent=member?[member.alias,member.email,[member.city,member.uf].filter(Boolean).join(' / ')].filter(Boolean).join(' · '):'';info.hidden=!info.textContent;}
     const show=()=>{panel.hidden=false;toggle.setAttribute('aria-expanded','true');};
     if(location.hash==='#av-subscriber-panel')show();
     toggle.addEventListener('click',()=>{if(panel.hidden)show();else{panel.hidden=true;toggle.setAttribute('aria-expanded','false');}});
    }
    el('av-logout-subscriber').addEventListener('click',()=>{try{storage()?.removeItem(subscriberSessionKey);}catch{}location.replace('./index.html');});
    window.addEventListener('pageshow',()=>{if(!currentSubscriber())location.replace('./index.html');});
-   window.addEventListener('storage',e=>{if((e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===null)&&!currentSubscriber())location.replace('./index.html');});
+   window.addEventListener('storage',e=>{if((e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===subscriberProfilesKey||e.key===null)&&!currentSubscriber())location.replace('./index.html');});
   }
   const routeFooter=root.querySelector('footer');
   root.insertBefore(rulesPanel,routeFooter);
@@ -1466,7 +1548,7 @@ if(pid!==null){
  renderAccountPage();
 } else if(sub) {
  document.title='Área de assinantes | Agency VIP';
- layout('Assinante','<a href="#vitrine">Minha vitrine</a>','<section class="av-surface av-section av-subscriber-panel" id="av-subscriber-panel" hidden><h2>Perfil de assinante</h2><p>Usuário: <strong id="av-subscriber-name"></strong></p><p class="av-micro">Acesso de demonstração · sem cobrança.</p></section>');
+ layout('Assinante','<a href="#vitrine">Minha vitrine</a>','<section class="av-surface av-section av-subscriber-panel" id="av-subscriber-panel" hidden><h2>Perfil de assinante</h2><p><strong id="av-subscriber-name"></strong></p><p id="av-subscriber-account-info" class="av-micro" hidden></p><p class="av-micro">Acesso de demonstração · sem cobrança.</p></section>');
  root.querySelector('main').classList.add('av-subscriber-catalog');
  catalog.classList.remove('section','wrap');
  catalog.querySelector('#av-vitrine-title').textContent='Vitrine VIP';
