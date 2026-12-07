@@ -290,6 +290,13 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-service-options .av-check{align-items:center;font-size:.82rem;gap:.32rem}
 .av-attr-editor .av-micro{margin:.2rem 0 .45rem}
 @media(max-width:780px){.av-attr-editor{grid-template-columns:1fr}}
+
+.av-admin-find{margin:1rem 0}.av-admin-find-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem .8rem}
+.av-admin-find-fields label{display:grid;gap:.24rem;font-weight:650}
+.av-admin-find-fields input,.av-admin-find-fields select{width:100%;min-width:0;min-height:44px;background:var(--panel);color:var(--white);border:1px solid var(--edge);border-radius:.52rem;padding:.4rem .56rem;font:inherit}
+.av-admin-find-tools{display:flex;align-items:center;gap:.4rem .75rem;flex-wrap:wrap;margin:.5rem 0 0}
+.av-admin-find-tools a{color:var(--gold);text-decoration:underline}
+@media(max-width:580px){.av-admin-find-fields{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -407,13 +414,14 @@ function nextReview(state,action,hasPhoto=false,hasId=false){
 const avRateLabels=['Rapidinha (15 min)','1 hora','2 horas','Pernoite','Viagens'];
 const avRateDefault=Object.freeze([10000,15000,20000,30000,50000]);
 const avRateKey='agencyvip-demo-service-rates-v1';
+const rateKeyFor=id=>id==='01'?avRateKey:avRateKey+':'+id;
+const isRateKey=key=>typeof key==='string'&&(key===avRateKey||(/^0[2-7]$/.test(key.slice(avRateKey.length+1))&&key.startsWith(avRateKey+':')));
 const avRateMax=99999999;
 const avCurrency=new Intl.NumberFormat('pt-BR',{style:'currency',currency:'BRL'});
 const avDecimal=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
 function validRates(rates){return Array.isArray(rates)&&rates.length===avRateLabels.length&&rates.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=avRateMax);}
 function readRates(id,storage){
- if(id!=='01')return avRateDefault;
- try{const data=JSON.parse(storage.getItem(avRateKey));if(validRates(data))return data;}catch{}
+ try{const data=JSON.parse(storage.getItem(rateKeyFor(id)));if(validRates(data))return data;}catch{}
  return avRateDefault;
 }
 function parseRate(value){
@@ -432,7 +440,7 @@ function storage(){try{return window.localStorage;}catch{return null;}}
 function attachRateList(id,container){
  const render=()=>{container.innerHTML=rateRows(readRates(id,storage()));};
  render();
- if(id==='01')window.addEventListener('storage',e=>{if(e.key===null||e.key===avRateKey)render();});
+ window.addEventListener('storage',e=>{if(e.key===null||e.key===rateKeyFor(id))render();});
 }
 const art=[...document.querySelectorAll('.portfolio-art')];
 const promo=[...document.querySelectorAll('.promo-card img')].map((x,i)=>({src:x.getAttribute('src'),fallback:x.dataset.fallback,alt:x.alt,credit:['Franco Debartolo','Andrii Solok','Matt Richmond'][i],url:x.closest('article').nextElementSibling?.querySelector('a')?.href}));
@@ -459,28 +467,55 @@ const exampleReviews=['O perfil estava bem organizado.','As informações estava
 const adminDefaults={plans:planGroups.map(g=>[...g.defaults]),vipPhotos:true,vipReviews:true,hiddenReviews:[false,false]};
 function normalizeAdmin(value){
  const v=value&&typeof value==='object'?value:{};
- return {plans:planGroups.map((g,i)=>{const part=v.plans?.[i];return Array.isArray(part)&&part.length===g.labels.length&&part.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=avRateMax)?part:[...g.defaults]}),vipPhotos:v.vipPhotos!==false,vipReviews:v.vipReviews!==false,hiddenReviews:exampleReviews.map((_,i)=>v.hiddenReviews?.[i]===true)};
+ return {plans:planGroups.map((g,i)=>{const part=v.plans?.[i];return Array.isArray(part)&&part.length===g.labels.length&&part.every(n=>Number.isSafeInteger(n)&&n>=0&&n<=avRateMax)?part:[...g.defaults]}),vipPhotos:v.vipPhotos!==false,vipReviews:v.vipReviews!==false,hiddenReviews:exampleReviews.map((_,i)=>v.hiddenReviews?.[i]===true),reviewOverrides:Object.fromEntries(['02','03','04','05','06'].map(id=>[id,exampleReviews.map((_,i)=>v.reviewOverrides?.[id]?.[i]===true)]))};
 }
 function readAdmin(){try{return normalizeAdmin(JSON.parse(storage().getItem(adminKey)));}catch{return normalizeAdmin(null);}}
 function saveAdmin(value){try{storage().setItem(adminKey,JSON.stringify(normalizeAdmin(value)));return true;}catch{return false;}}
 function moneyFields(labels,values,name){return labels.map((label,i)=>'<label class="av-rate-edit"><span>'+label+' (R$)</span><input type="text" inputmode="decimal" autocomplete="off" required maxlength="12" name="'+name+i+'" value="'+avDecimal.format(values[i]/100)+'"></label>').join('');}
+function hasHiddenReview(prefs,id,i){return (id==='01'?prefs.hiddenReviews:prefs.reviewOverrides?.[id])?.[i]===true;}
+function adminProfileTitle(id){return id==='07'?'Perfil de teste':'Modelo '+id;}
+function filteredAdminProfiles(query,review){
+ const fold=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();
+ const parts=fold(query).split(/\s+/).filter(Boolean);
+ return Object.keys(demoLocation).filter(id=>{
+  if(id==='07'&&!['pending','changes','approved'].includes(review))return false;
+  const d=demoLocation[id],label=fold([adminProfileTitle(id),id,d.city,d.district,d.state,id==='07'?'07 teste cadastro':''].join(' '));
+  return parts.every(part=>label.includes(part));
+ });
+}
 function bindConsole(container){
+ const search=el('av-admin-find'),picker=el('av-admin-pick'),result=el('av-admin-find-status'),preview=el('av-admin-profile-link');
+ let selected='01';
+ function updateChoices(){
+  const ids=filteredAdminProfiles(search.value,getReview());
+  if(!ids.includes(selected))selected='';
+  picker.replaceChildren(new Option('Selecione um anunciante',''),...ids.map(id=>new Option(adminProfileTitle(id)+' · '+demoLocation[id].city,id)));
+  picker.value=selected;picker.disabled=!ids.length;
+  result.textContent=ids.length?(ids.length===1?'1 anunciante encontrado':ids.length+' anunciantes encontrados'):'Nenhum anunciante encontrado.';
+  render();
+ }
  function render(message='') {
-  const s=readAdmin();
+  const s=readAdmin(),id=selected,title=id?adminProfileTitle(id):'';
+  preview.hidden=!id||(id==='07'&&getReview()!=='approved');
+  if(!preview.hidden)preview.href=link(id);
+  else preview.removeAttribute('href');
+  const context=id?'<p>Perfil selecionado: <strong>'+title+'</strong></p>':'<p>Selecione um anunciante acima para editar o perfil.</p>';
   container.innerHTML=
-  '<div class="av-admin-grid"><section class="av-surface av-section" id="admin-valores"><h2>Valores do perfil</h2><p>Edite os valores do Modelo 01 exibidos na vitrine.</p><form class="av-demo-form" data-admin-form="rates">'+moneyFields(avRateLabels,readRates('01',storage()),'rate')+'<button class="btn primary" type="submit">Salvar valores do perfil</button></form></section>'+
+  '<div class="av-admin-grid"><section class="av-surface av-section" id="admin-valores"><h2>Valores do perfil</h2>'+context+(id?'<form class="av-demo-form" data-admin-form="rates" data-profile="'+id+'">'+moneyFields(avRateLabels,readRates(id,storage()),'rate')+'<button class="btn primary" type="submit">Salvar valores do perfil</button></form>':'')+'</section>'+
+  '<section class="av-surface av-section" id="admin-avaliacoes"><h2>Moderação de avaliações</h2>'+context+(!id?'':id==='07'?'<p>Este perfil ainda não tem avaliações.</p>':'<p>Avaliações fictícias. Ocultar retira a avaliação da vitrine de assinantes.</p><form class="av-demo-form" data-admin-form="reviews" data-profile="'+id+'">'+exampleReviews.map((review,i)=>'<label class="av-check"><input type="checkbox" name="review'+i+'" '+(hasHiddenReview(s,id,i)?'checked':'')+'> Ocultar: “'+review+'”</label>').join('')+'<button class="btn primary" type="submit">Salvar moderação</button></form>')+'</section>'+
   '<section class="av-surface av-section" id="admin-acessos"><h2>Acessos da demonstração</h2><dl class="av-admin-roles"><dt>Visitante</dt><dd>Só a vitrine pública</dd><dt>Assinante</dt><dd>Vitrine com os benefícios abaixo</dd><dt>Anunciante</dt><dd>Painel do próprio anúncio</dd></dl><form class="av-demo-form" data-admin-form="access"><label class="av-check"><input type="checkbox" name="vipPhotos" '+(s.vipPhotos?'checked':'')+'> Liberar fotos VIP para assinantes</label><label class="av-check"><input type="checkbox" name="vipReviews" '+(s.vipReviews?'checked':'')+'> Liberar avaliações para assinantes</label><button class="btn primary" type="submit">Salvar acessos</button></form></section>'+
-  '<section class="av-surface av-section" id="admin-avaliacoes"><h2>Moderação de avaliações</h2><p>Modelo 01 · avaliações fictícias. Ocultar retira a avaliação da vitrine, mas a anunciante ainda vê o registro e seu estado.</p><form class="av-demo-form" data-admin-form="reviews">'+exampleReviews.map((review,i)=>'<label class="av-check"><input type="checkbox" name="review'+i+'" '+(s.hiddenReviews[i]?'checked':'')+'> Ocultar: “'+review+'”</label>').join('')+'<button class="btn primary" type="submit">Salvar moderação</button></form></section>'+
   '<section class="av-surface av-section" id="admin-planos"><h2>Planos e destaques</h2><p>As alterações atualizam a tabela e o simulador do painel da anunciante neste navegador.</p><form class="av-demo-form" data-admin-form="plans">'+planGroups.map((g,i)=>'<fieldset class="av-admin-field"><legend>'+g.title+'</legend>'+moneyFields(g.labels,s.plans[i],'plan'+i+'_')+'</fieldset>').join('')+'<button class="btn primary" type="submit">Salvar preços dos planos</button></form></section></div>';
   if(message){const seen=document.querySelector('.av-admin-notice');seen.textContent=message;seen.focus();}
  }
  function apply(form){
   const type=form.dataset.adminForm;
-  const state=readAdmin();
+  const state=readAdmin(),id=form.dataset.profile;
+  if((type==='rates'||type==='reviews')&&(!id||id!==selected||!filteredAdminProfiles('',getReview()).includes(id)))return;
   if(type==='access'){
    state.vipPhotos=form.elements.vipPhotos.checked;state.vipReviews=form.elements.vipReviews.checked;
   }else if(type==='reviews'){
-   state.hiddenReviews=exampleReviews.map((_,i)=>form.elements.namedItem('review'+i).checked);
+   const flags=exampleReviews.map((_,i)=>form.elements.namedItem('review'+i).checked);
+   if(id==='01')state.hiddenReviews=flags;else if(id!=='07')state.reviewOverrides[id]=flags;else return;
   }else{
    const val={};for(const field of form.querySelectorAll('input[inputmode="decimal"]')){
     field.removeAttribute('aria-invalid');
@@ -489,7 +524,7 @@ function bindConsole(container){
     val[field.name]=cents;
    }
    if(type==='rates'){
-    try{storage().setItem(avRateKey,JSON.stringify(avRateLabels.map((_,i)=>val['rate'+i])));render('Valores do perfil salvos neste navegador.');}
+    try{storage().setItem(rateKeyFor(id),JSON.stringify(avRateLabels.map((_,i)=>val['rate'+i])));render('Valores de '+adminProfileTitle(id)+' salvos neste navegador.');}
     catch{render('Não foi possível salvar neste navegador.');}
     return;
    }
@@ -498,8 +533,14 @@ function bindConsole(container){
   render(saveAdmin(state)?{access:'Acessos salvos neste navegador.',reviews:'Moderação salva neste navegador.',plans:'Preços dos planos salvos neste navegador.'}[type]:'Não foi possível salvar neste navegador.');
  }
  container.addEventListener('submit',event=>{const form=event.target;if(!form.matches('[data-admin-form]'))return;event.preventDefault();apply(form);});
- window.addEventListener('storage',e=>{if(e.key===adminKey||e.key===avRateKey||e.key===null)render();});
- render();
+ search.addEventListener('input',updateChoices);
+ picker.addEventListener('change',()=>{selected=picker.value;render();});
+ window.addEventListener('storage',e=>{
+  if(e.key===reviewKey||e.key===null)updateChoices();
+  else if(e.key===adminKey||e.key===rateKeyFor(selected))render();
+ });
+ el('admin-fila').addEventListener('av-review-changed',updateChoices);
+ updateChoices();
 }
 function applyPlanPrices(){
  const [packages,flex,highlights]=readAdmin().plans;
@@ -518,7 +559,7 @@ function applyPlanPrices(){
 const demoReviewScores=[[5,4],[4,4],[5,5],[4,3],[5,4],[4,5],[]];
 const pulseNumber=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
 function reviewRows(index,own=false,prefs=readAdmin()){
- return (demoReviewScores[index]??[]).map((score,i)=>({score,r:exampleReviews[i],hidden:index===0&&prefs.hiddenReviews[i]})).filter(row=>own||!row.hidden);
+ return (demoReviewScores[index]??[]).map((score,i)=>({score,r:exampleReviews[i],hidden:hasHiddenReview(prefs,('0'+(index+1)).slice(-2),i)})).filter(row=>own||!row.hidden);
 }
 function pulseMarkup(rows){
  if(!rows.length)return '<p class="av-pulse av-pulse-empty"><strong>Pulso VIP</strong><span>Sem avaliações ainda</span></p>';
@@ -989,7 +1030,7 @@ function bindCatalog(){
  sync();
  window.addEventListener('storage',e=>{
   if(e.key===reviewKey||e.key===null)sync();
-  else if(e.key===avRateKey){refreshCardPrices();refreshFilters();}
+  else if(isRateKey(e.key)){refreshCardPrices();refreshFilters();}
   else if(e.key===coverChoiceKey)assignCarousels();
   else if(e.key===cardBlurbKey||e.key===profileCopyKey){refreshCardBlurbs();refreshShowcaseCopy();}
   else if(e.key===adminKey)refreshCardPulse();
@@ -1027,7 +1068,7 @@ function bindReview(container,isDesk){
      const action=e.submitter?.dataset.action;
      if(action==='approve'&&!check?.checked)return;
      const ok=reviewChange(action,form.elements.namedItem('foto')?.checked,form.elements.namedItem('documento')?.checked);
-     if(ok)render({send:'Cadastro enviado para avaliação.',approve:'Perfil de teste aprovado.',request:'Ajustes solicitados.',reset:'Simulação reiniciada.'}[action]);
+     if(ok){render({send:'Cadastro enviado para avaliação.',approve:'Perfil de teste aprovado.',request:'Ajustes solicitados.',reset:'Simulação reiniciada.'}[action]);container.dispatchEvent(new Event('av-review-changed'));}
      else status.textContent='Não foi possível salvar a mudança neste navegador. Reabra a página e tente novamente.';
    });
  }
@@ -1077,8 +1118,8 @@ if(pid!==null){
 } else if(mode==='admin'){
  document.title='Painel administrativo | Agency VIP';
  layout('Administração','<a href="#admin-fila">Fila de perfis</a>',
- '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><p>Somente dados fictícios. Este link de demonstração não tem autenticação; as alterações ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos administrativos"><a href="#admin-fila">Aprovações</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos</a></nav></header>'+
- '<p class="av-admin-notice" role="status" tabindex="-1"></p><div class="av-route-grid"><section class="av-surface av-section av-registration" id="admin-fila"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>Verificação privada</h2><p>A fila simula a conferência da foto, do documento com foto e da maioridade. Não há envio de arquivos reais.</p></aside></div><div id="av-admin-console"></div>');
+ '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><p>Somente dados fictícios. Este link de demonstração não tem autenticação; as alterações ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos administrativos"><a href="#admin-fila">Aprovações</a> · <a href="#admin-anunciantes">Anunciantes</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos</a></nav></header>'+
+ '<p class="av-admin-notice" role="status" tabindex="-1"></p><div class="av-route-grid"><section class="av-surface av-section av-registration" id="admin-fila"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>Verificação privada</h2><p>A fila simula a conferência da foto, do documento com foto e da maioridade. Não há envio de arquivos reais.</p></aside></div><section id="admin-anunciantes" class="av-surface av-section av-admin-find"><h2>Buscar anunciante</h2><div class="av-admin-find-fields"><label>Buscar por nome, número ou cidade<input id="av-admin-find" type="search" placeholder="Ex.: Modelo 02 ou Goiânia" autocomplete="off"></label><label>Anunciante<select id="av-admin-pick"></select></label></div><div class="av-admin-find-tools"><span id="av-admin-find-status" role="status"></span><a id="av-admin-profile-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública</a></div></section><div id="av-admin-console"></div>');
  bindReview(el('admin-fila'),true);
  bindConsole(el('av-admin-console'));
 } else if(mode==='revisao'){
