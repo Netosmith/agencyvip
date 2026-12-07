@@ -433,11 +433,13 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-camera-tutorial{margin:.45rem 0;padding:.5rem .6rem;border:1px solid var(--edge);border-radius:.62rem;background:var(--paper);scroll-margin-top:4.8rem}
 .av-camera-tutorial summary{cursor:pointer;color:var(--gold);font-weight:750;min-height:36px;padding:.3rem 0}
 .av-camera-tutorial p{margin:.42rem 0}
-.av-camera-tutorial-media{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.68rem;margin:.55rem 0}
+.av-camera-tutorial-media{display:grid;grid-template-columns:minmax(0,1fr);gap:.9rem;margin:.55rem 0}
 .av-camera-tutorial-media figure{margin:0;min-width:0}
 .av-camera-tutorial-media figcaption{font-weight:750;margin-bottom:.26rem}
-.av-camera-tutorial-media img,.av-camera-tutorial-media video{display:block;width:100%;height:auto;max-height:440px;object-fit:contain;background:var(--panel);border-radius:.4rem}
-@media(max-width:450px){.av-camera-tutorial-media{grid-template-columns:1fr}}
+/* Art crop: x=44..724, y=140..972 in the original 768×1376 illustration. */
+.av-camera-tutorial-frame{position:relative;width:100%;aspect-ratio:680/832;overflow:hidden;background:var(--panel);border-radius:.4rem}
+.av-camera-tutorial-frame img{position:absolute;display:block;left:-6.47059%;top:-16.82692%;width:112.94118%;height:auto;max-width:none;max-height:none}
+.av-camera-tutorial-media video{display:block;width:100%;height:auto;max-height:440px;object-fit:contain;background:var(--panel);border-radius:.4rem}
 
 </style>
 </head>
@@ -1675,7 +1677,7 @@ function bindPublicCropPlayer(holder,{owner=false,removeButton=null}={}){
  display();
 }
 function verificationVideoTutorial(){
- return '<details id="tutorial-video-verificacao" class="av-camera-tutorial"><summary>Tutorial: como gravar o vídeo</summary><p><strong>Em até 10 segundos, sem cortes:</strong> comece de frente, vire à direita, mostre as costas, vire à esquerda e volte de frente.</p><p>A imagem e o vídeo mostram o giro e a linha. Na gravação de verificação, enquadre o corpo inteiro, <strong>da cabeça aos pés</strong>, com roupa comum.</p><div class="av-camera-tutorial-media"><figure><figcaption>Guia ilustrado</figcaption><img src="./guia-verificacao.jpg" width="768" height="1376" loading="lazy" alt="Cinco posições: frente, direita, costas, esquerda e frente. A linha separa a área privada superior do recorte inferior."></figure><figure><figcaption>Vídeo de exemplo</figcaption><video controls playsinline preload="none" width="352" height="624" aria-label="Vídeo ilustrado do giro de verificação"><source src="./tutorial-verificacao.mp4" type="video/mp4"></video></figure></div><p class="av-micro">O admin recebe o vídeo inteiro para conferência. Só a parte abaixo da linha pode ir para o perfil, com autorização e após aprovação.</p></details>';
+ return '<details id="tutorial-video-verificacao" class="av-camera-tutorial"'+(location.hash==='#tutorial-video-verificacao'?' open':'')+'><summary>Tutorial: como gravar o vídeo</summary><p><strong>Em até 10 segundos, sem cortes:</strong> comece de frente, vire à direita, mostre as costas, vire à esquerda e volte de frente.</p><p>A imagem e o vídeo mostram o giro e a linha. Na gravação de verificação, enquadre o corpo inteiro, <strong>da cabeça aos pés</strong>, com roupa comum.</p><div class="av-camera-tutorial-media"><figure><figcaption>Guia ilustrado</figcaption><div class="av-camera-tutorial-frame"><img src="./guia-verificacao.jpg" width="768" height="1376" loading="lazy" alt="Cinco posições: frente, direita, costas, esquerda e frente. A linha separa a área privada superior do recorte inferior."></div></figure><figure><figcaption>Vídeo de exemplo</figcaption><video controls playsinline preload="none" width="352" height="624" aria-label="Vídeo ilustrado do giro de verificação"><source src="./tutorial-verificacao.mp4" type="video/mp4"></video></figure></div><p class="av-micro">O admin recebe o vídeo inteiro para conferência. Só a parte abaixo da linha pode ir para o perfil, com autorização e após aprovação.</p></details>';
 }
 function bindReview(container,isDesk){
  const safe=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
