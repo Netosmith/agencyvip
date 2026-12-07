@@ -356,13 +356,20 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-account-card .av-reg-example{min-height:38px;padding:.38rem .6rem}
 .av-reg-note{margin:.45rem 0;line-height:1.4}
 @media(max-width:460px){.av-reg-group{padding:.55rem .6rem}.av-reg-fields{grid-template-columns:1fr}}
+
+.av-subscriber-plan-card{display:grid;grid-template-columns:auto 1fr;gap:.22rem .55rem;align-items:start;padding:.62rem .7rem;border:1px solid var(--edge);background:var(--panel);border-radius:.65rem;cursor:pointer}
+.av-subscriber-plan-card input{width:auto;min-height:0;accent-color:var(--gold);margin:.23rem 0 0}
+.av-subscriber-plan-card b{display:block;color:var(--gold)}
+.av-subscriber-plan-steps{margin:.6rem 0;padding-inline-start:1.3rem;color:var(--muted)}
+.av-subscriber-plan-steps li{margin:.25rem 0}
+.av-account-card .av-plan-next{display:flex;flex-wrap:wrap;gap:.48rem}
 </style>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" aria-hidden="true" style="position:absolute;width:0;height:0;overflow:hidden"><defs><symbol id="mark" viewBox="0 0 60 65"><path d="M5 43 30 4 55 43M17 31h26M17 45l13 16 13-16M24 43l6 8 6-8"/></symbol><symbol id="shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 8 9 8 9s8-4 8-9V6zM8 12l3 3 5-6"/></symbol><symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></symbol><symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></symbol><symbol id="arrow" viewBox="0 0 24 24"><path d="M4 12h15m-6-6 6 6-6 6"/></symbol><symbol id="headset" viewBox="0 0 24 24"><path d="M3 14v-3a9 9 0 0 1 18 0v3M3 14v4h4v-7H3m18 3v4h-4v-7h4m0 7c0 3-4 4-7 4"/></symbol><symbol id="menu-icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol></defs></svg>
 <div id="site">
 <div class="top"><div class="wrap"><span>Uma experiência exclusiva, com respeito à privacidade</span><span class="age">AMBIENTE 18+ • PROTÓTIPO</span></div></div>
-<header class="nav"><div class="wrap"><a class="brand" href="#inicio" aria-label="Agency VIP, início"><img class="av-brand-mark" src="./agencyvip-logo.svg#monograma" alt="" width="43" height="32" decoding="async"><span class="wordmark">AGENCY <b>VIP</b><small>EXCLUSIVE EXPERIENCE</small></span></a><nav class="links" aria-label="Principal"><a href="#inicio">Início</a><a href="#vitrine">Vitrine</a><a href="#destaques">Destaques</a><a href="#seguranca">Segurança</a><a href="#ajuda">Ajuda</a></nav><div class="actions"><div class="av-theme-picker" role="group" aria-label="Tema da página"><button type="button" data-av-theme="light" aria-pressed="true" aria-label="Tema claro">Claro</button><button type="button" data-av-theme="dark" aria-pressed="false" aria-label="Tema escuro">Escuro</button></div><button class="menu" id="menu" aria-label="Abrir menu" aria-controls="mobile" aria-expanded="false"><svg><use href="#menu-icon"/></svg></button></div><div class="av-account-top" id="av-public-account" aria-label="Área de assinantes"><a href="./entrar.html?v=cadastro-completo">Entrar</a><a class="av-account-primary" href="./cadastro-assinante.html?v=cadastro-completo">Cadastrar</a></div></div><nav id="mobile" class="mobile-links wrap" aria-label="Menu móvel"><a href="#inicio">Início</a><a href="#vitrine">Vitrine</a><a href="#destaques">Destaques</a><a href="#seguranca">Segurança</a><a href="#ajuda">Ajuda</a></nav></header>
+<header class="nav"><div class="wrap"><a class="brand" href="#inicio" aria-label="Agency VIP, início"><img class="av-brand-mark" src="./agencyvip-logo.svg#monograma" alt="" width="43" height="32" decoding="async"><span class="wordmark">AGENCY <b>VIP</b><small>EXCLUSIVE EXPERIENCE</small></span></a><nav class="links" aria-label="Principal"><a href="#inicio">Início</a><a href="#vitrine">Vitrine</a><a href="#destaques">Destaques</a><a href="#seguranca">Segurança</a><a href="#ajuda">Ajuda</a></nav><div class="actions"><div class="av-theme-picker" role="group" aria-label="Tema da página"><button type="button" data-av-theme="light" aria-pressed="true" aria-label="Tema claro">Claro</button><button type="button" data-av-theme="dark" aria-pressed="false" aria-label="Tema escuro">Escuro</button></div><button class="menu" id="menu" aria-label="Abrir menu" aria-controls="mobile" aria-expanded="false"><svg><use href="#menu-icon"/></svg></button></div><div class="av-account-top" id="av-public-account" aria-label="Área de assinantes"><a href="./entrar.html?v=taxa-assinante">Entrar</a><a class="av-account-primary" href="./cadastro-assinante.html?v=taxa-assinante">Cadastrar</a></div></div><nav id="mobile" class="mobile-links wrap" aria-label="Menu móvel"><a href="#inicio">Início</a><a href="#vitrine">Vitrine</a><a href="#destaques">Destaques</a><a href="#seguranca">Segurança</a><a href="#ajuda">Ajuda</a></nav></header>
 <main id="inicio">
 
 <section id="vitrine" class="section wrap vitrine av-catalog-first" aria-labelledby="av-vitrine-title"><div class="av-catalog-heading"><h1 id="av-vitrine-title">Vitrine Agency VIP</h1></div><div class="av-filter-wrap"><form id="av-catalog-filters" class="av-filter-form" aria-labelledby="av-filter-title"><h2 id="av-filter-title" class="av-filter-label">Filtrar perfis</h2><div class="av-filter-fields"><label>Gênero<select name="genero"><option value="">Todos</option><option value="mulheres">Mulheres</option><option value="homens">Homens</option><option value="trans">Trans</option></select></label><label>Estado<select name="estado"><option value="">Todos</option></select></label><label>Cidade<select name="cidade"><option value="">Todas</option></select></label></div><div class="av-filter-foot"><p id="av-filter-result" role="status"></p><button class="av-location-button" type="button" id="av-find-near" aria-label="Usar minha localização" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 10c0 5-8 11-8 11s-8-6-8-11a8 8 0 1 1 16 0Z"></path><circle cx="12" cy="10" r="2.5"></circle></svg><span>Minha localização</span></button><div class="av-filter-actions"><button type="button" aria-expanded="false" aria-controls="av-filter-extra" id="av-more-filters">Mais filtros</button><button type="button" data-clear-filters>Limpar filtros</button></div></div><p id="av-geo-status" class="av-geo-status" role="status" hidden></p><div id="av-filter-extra" class="av-filter-extra" hidden><fieldset><legend>Proximidade</legend><div><label>Raio aproximado<select name="raio" disabled><option value="10">10 km</option><option value="25">25 km</option><option value="50" selected>50 km</option><option value="100">100 km</option><option value="250">250 km</option></select></label></div><p>Ative “Minha localização” acima. A distância é aproximada, em linha reta até o centro da cidade do anúncio.</p></fieldset><fieldset><legend>Valor inicial (R$)</legend><div class="av-range-fields"><label>Mínimo<input name="precoMin" type="text" inputmode="decimal" maxlength="12" placeholder="Sem mínimo"></label><label>Máximo<input name="precoMax" type="text" inputmode="decimal" maxlength="12" placeholder="Sem máximo"></label></div></fieldset><fieldset><legend>Idade (18 a 55)</legend><div class="av-range-fields"><label>De<input name="idadeMin" type="number" min="18" max="55" step="1" inputmode="numeric" placeholder="18"></label><label>Até<input name="idadeMax" type="number" min="18" max="55" step="1" inputmode="numeric" placeholder="55"></label></div></fieldset><p class="av-filter-error" id="av-filter-error" role="status" hidden></p></div></form><div class="av-surface av-filter-empty" id="av-filter-empty" hidden><h3>Nenhum perfil encontrado</h3><p>Tente ampliar ou limpar os filtros.</p><button class="btn outline" type="button" data-clear-filters>Ver todos os perfis</button></div></div><div class="vitrine-grid"><article class="portfolio-card"><div class="portfolio-art" style="--accent:#ead9dd"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(-13 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(15 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="145" cy="79" r="34"/><path d="M75 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">01</span></div><div class="portfolio-copy"><h3>Modelo 01</h3><p>Clássico • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=01" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 01 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article><article class="portfolio-card"><div class="portfolio-art" style="--accent:#dce5e4"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(-6 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(10 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="155" cy="79" r="34"/><path d="M85 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">02</span></div><div class="portfolio-copy"><h3>Modelo 02</h3><p>Editorial • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=02" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 02 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article><article class="portfolio-card"><div class="portfolio-art" style="--accent:#e8dccb"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(1 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(5 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="135" cy="79" r="34"/><path d="M65 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">03</span></div><div class="portfolio-copy"><h3>Modelo 03</h3><p>Contemporâneo • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=03" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 03 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article><article class="portfolio-card"><div class="portfolio-art" style="--accent:#e0e6d6"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(8 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(0 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="145" cy="79" r="34"/><path d="M75 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">04</span></div><div class="portfolio-copy"><h3>Modelo 04</h3><p>Minimalista • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=04" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 04 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article><article class="portfolio-card"><div class="portfolio-art" style="--accent:#e8dfed"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(15 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(-5 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="155" cy="79" r="34"/><path d="M85 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">05</span></div><div class="portfolio-copy"><h3>Modelo 05</h3><p>Sofisticado • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=05" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 05 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article><article class="portfolio-card"><div class="portfolio-art" style="--accent:#e2e1df"><svg viewBox="0 0 300 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="none" stroke="#806139" opacity=".28"><ellipse cx="150" cy="110" rx="95" ry="100" transform="rotate(22 150 110)"/><ellipse cx="150" cy="110" rx="120" ry="77" transform="rotate(-10 150 110)"/><path d="M42 186V98a108 108 0 0 1 216 0v88"/></g><g fill="#806139" opacity=".38"><circle cx="135" cy="79" r="34"/><path d="M65 190v-12a70 70 0 0 1 140 0v12Z"/></g><path d="M150 15l3 7 7 3-7 3-3 7-3-7-7-3 7-3z" fill="#806139" opacity=".65"/></svg><span class="portfolio-tag">DEMONSTRAÇÃO</span><span class="portfolio-index">06</span></div><div class="portfolio-copy"><h3>Modelo 06</h3><p>Noturno • Layout ilustrativo</p><div class="portfolio-foot"><span class="portfolio-media" aria-label="Elementos ilustrativos de galeria"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 6-6 4 4 3-3 4 4"/></svg><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/></svg></span><a class="portfolio-link" href="./visitante.html?perfil=06" target="_blank" rel="noopener noreferrer" aria-label="Abrir Modelo 06 em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div></article></div><p class="vitrine-note"><svg><use href="#shield"/></svg> Perfis e fotos de exemplo. Não representam anúncios reais.</p></section>
@@ -441,63 +448,20 @@ const declared=document.querySelector('meta[name="av-audience"]').content;
 const audience=['visitante','assinante','anunciante','admin','entrar','cadastro'].includes(declared)?declared:'visitante';
 const legacy=q.get('ambiente'), internal=q.get('interno')==='1';
 const routes={visitante:'./visitante.html',assinante:'./assinante.html',anunciante:'./anunciante.html',entrar:'./entrar.html',cadastro:'./cadastro-assinante.html'};
-const subscriberAccountKey='agencyvip-demo-subscriber-account-v1',subscriberSessionKey='agencyvip-demo-subscriber-session-v1',subscriberProfilesKey='agencyvip-demo-subscriber-profiles-v2';
-const sampleSubscriber='visitante-demo',sampleSubscriberPin='1234';
-const subscriberStates='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
-function normalizeSubscriberName(value){return String(value??'').trim().toLowerCase();}
-function isSubscriberName(value){return /^[a-z0-9][a-z0-9-]{2,24}$/.test(value);}
-function isDemoEmail(value){return /^[a-z0-9._+-]{1,64}@(?:example\.(?:com|net|org)|teste\.invalid)$/.test(value);}
-function readSubscriberProfiles(db=storage()){
+const subscriberPlanKey='agencyvip-subscriber-monthly-price-v1',subscriberPlanChoiceKey='agencyvip-subscriber-plan-choice-v1';
+function readMonthlySubscriberFee(db=storage()){
  try{
-  const p=JSON.parse(db?.getItem(subscriberProfilesKey)??'null');
-  return {last:typeof p?.last==='string'?p.last:'',rows:Array.isArray(p?.rows)?p.rows.filter(v=>v&&isSubscriberName(v.alias)&&v.alias!==sampleSubscriber&&isDemoEmail(v.email)&&/^[0-9a-f]{32}$/.test(v.salt)&&/^[0-9a-f]{64}$/.test(v.pinHash)).slice(0,20):[]};
- }catch{return {last:'',rows:[]};}
+  const value=db?.getItem(subscriberPlanKey);
+  if(value==null||!/^[1-9][0-9]{0,7}$/.test(value))return null;
+  return Number(value)<=avRateMax?Number(value):null;
+ }catch{return null;}
 }
-function legacySubscriber(db){
- try{const value=db?.getItem(subscriberAccountKey)??'';return isSubscriberName(value)&&value!==sampleSubscriber?value:'';}catch{return '';}
+function hasMonthlyChoice(db=storage()){
+ try{return db?.getItem(subscriberPlanChoiceKey)==='monthly';}catch{return false;}
 }
-function savedSubscriber(db=storage()){
- const p=readSubscriberProfiles(db);return p.rows.some(r=>r.alias===p.last)?p.last:legacySubscriber(db);
-}
-function subscriberProfile(alias,db=storage()){return readSubscriberProfiles(db).rows.find(r=>r.alias===alias)??null;}
-function currentSubscriber(db=storage(),now=Date.now()){
- try{const s=JSON.parse(db?.getItem(subscriberSessionKey)??'null');return s&&Number.isFinite(s.until)&&s.until>now&&(s.alias===sampleSubscriber||(isSubscriberName(s.alias)&&(!!subscriberProfile(s.alias,db)||s.alias===legacySubscriber(db))))?s.alias:'';}catch{return '';}
-}
-const hexSubscriber=bytes=>[...bytes].map(n=>n.toString(16).padStart(2,'0')).join('');
-async function subscriberPinHash(pin,salt){return hexSubscriber(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(salt+':'+pin))));}
-async function newSubscriberProfile(data,pin,db=storage()){
- if(!db)return 'Não foi possível abrir o cadastro neste navegador.';
- const p=readSubscriberProfiles(db);
- if(p.rows.some(r=>r.alias===data.alias||r.email===data.email))return 'Esse usuário ou e-mail de teste já foi cadastrado neste navegador. Use Entrar ou escolha outro.';
- if(p.rows.length>=20)return 'Este navegador chegou ao limite de cadastros de teste. Use uma conta já cadastrada.';
- const salt=hexSubscriber(crypto.getRandomValues(new Uint8Array(16))),pinHash=await subscriberPinHash(pin,salt);
- const current=readSubscriberProfiles(db);
- if(current.rows.some(r=>r.alias===data.alias||r.email===data.email)||current.rows.length>=20)return 'O cadastro já existe ou o limite de teste foi atingido.';
- db.setItem(subscriberProfilesKey,JSON.stringify({last:data.alias,rows:[...current.rows,{...data,salt,pinHash}]}));
- const active=currentSubscriber(db);if(active===data.alias)db.removeItem(subscriberSessionKey);
- return '';
-}
-async function signInDemo(identity,pin,db=storage(),now=Date.now()){
- try{
-  if(!db)return false;
-  const found=readSubscriberProfiles(db).rows.find(r=>r.alias===identity||r.email===identity);
-  const alias=found?.alias??identity,legacy=legacySubscriber(db);
-  if(found){
-   if(!/^[0-9]{6}$/.test(pin)||await subscriberPinHash(pin,found.salt)!==found.pinHash)return false;
-  }else if(pin!==sampleSubscriberPin||(alias!==sampleSubscriber&&(!legacy||legacy!==alias)))return false;
-  db.setItem(subscriberSessionKey,JSON.stringify({alias,until:now+12*60*60*1000}));return true;
- }catch{return false;}
-}
-function subscriberReturn(profile,section){
- const validProfile=/^0[1-7]$/.test(profile??'')?profile:'';
- const validSection=['fotos-publicas','fotos-vip','videos','avaliacoes','horarios','valores','av-details-info','contato'].includes(section)?section:'';
- return routes.assinante+(validProfile?'?perfil='+validProfile+'&v=cadastro-completo'+(validSection?'#'+validSection:''):'?v=cadastro-completo#vitrine');
-}
-function accountUrl(kind,profile,section){
- const dest=new URLSearchParams({v:'cadastro-completo'});
- if(/^0[1-7]$/.test(profile??''))dest.set('perfil',profile);
- if(section&&/^[a-z-]{1,25}$/.test(section))dest.set('secao',section);
- const params=dest.toString();return routes[kind]+(params?'?'+params:'');
+function saveMonthlyChoice(plan,db=storage()){
+ if(plan!=='monthly'||!db)return false;
+ try{db.setItem(subscriberPlanChoiceKey,plan);return true;}catch{return false;}
 }
 if(audience==='visitante'&&(legacy==='assinante'||legacy==='anunciante')){
  const oldProfile=q.get('perfil');
@@ -508,9 +472,6 @@ const mode=audience==='visitante'&&legacy==='revisao'?'revisao':audience;
 const accountMode=mode==='entrar'||mode==='cadastro';
 const pid=audience==='anunciante'||mode==='revisao'||mode==='admin'||accountMode?null:q.get('perfil');
 const sub=mode==='assinante';
-if(sub&&!currentSubscriber()){
- location.replace(accountUrl('entrar',pid,location.hash.slice(1)));return;
-}
 const rulesPanel=document.getElementById('regras');
 const roleHome=accountMode?'./index.html':mode==='admin'?'./admin.html':mode==='revisao'?'./?ambiente=revisao':mode==='anunciante'?routes.anunciante+(internal?'?interno=1':'')+'#cadastro':routes[audience]+'#vitrine';
 const root=document.getElementById('av-demo-route');
@@ -685,6 +646,7 @@ function bindConsole(container){
   '<div class="av-admin-grid"><section class="av-surface av-section" id="admin-valores"><h2>Valores do perfil</h2>'+context+(id?'<form class="av-demo-form" data-admin-form="rates" data-profile="'+id+'">'+moneyFields(avRateLabels,readRates(id,storage()),'rate')+'<button class="btn primary" type="submit">Salvar valores do perfil</button></form>':'')+'</section>'+
   '<section class="av-surface av-section" id="admin-avaliacoes"><h2>Moderação de avaliações</h2>'+context+(!id?'':id==='07'?'<p>Este perfil ainda não tem avaliações.</p>':'<p>Avaliações fictícias. Ocultar retira a avaliação da vitrine de assinantes.</p><form class="av-demo-form" data-admin-form="reviews" data-profile="'+id+'">'+exampleReviews.map((review,i)=>'<label class="av-check"><input type="checkbox" name="review'+i+'" '+(hasHiddenReview(s,id,i)?'checked':'')+'> Ocultar: “'+review+'”</label>').join('')+'<button class="btn primary" type="submit">Salvar moderação</button></form>')+'</section>'+
   '<section class="av-surface av-section" id="admin-acessos"><h2>Acessos da demonstração</h2><dl class="av-admin-roles"><dt>Visitante</dt><dd>Só a vitrine pública</dd><dt>Assinante</dt><dd>Vitrine com os benefícios abaixo</dd><dt>Anunciante</dt><dd>Painel do próprio anúncio</dd></dl><form class="av-demo-form" data-admin-form="access"><label class="av-check"><input type="checkbox" name="vipPhotos" '+(s.vipPhotos?'checked':'')+'> Liberar fotos VIP para assinantes</label><label class="av-check"><input type="checkbox" name="vipReviews" '+(s.vipReviews?'checked':'')+'> Liberar avaliações para assinantes</label><button class="btn primary" type="submit">Salvar acessos</button></form></section>'+
+  '<section class="av-surface av-section" id="admin-taxa-assinante"><h2>Taxa de assinante</h2><p>Preço da assinatura mensal exibido no cadastro neste navegador. Não altera os planos de anunciantes nem ativa cobranças.</p><form class="av-demo-form" data-admin-form="subscriberFee"><label>Mensalidade (R$)<input type="text" name="monthlyFee" inputmode="decimal" autocomplete="off" maxlength="12" placeholder="Valor a definir" value="'+(readMonthlySubscriberFee()===null?'':avDecimal.format(readMonthlySubscriberFee()/100))+'"></label><button class="btn primary" type="submit">Salvar mensalidade</button></form></section>'+
   '<section class="av-surface av-section" id="admin-planos"><h2>Planos e destaques</h2><p>As alterações atualizam a tabela e o simulador do painel da anunciante neste navegador.</p><form class="av-demo-form" data-admin-form="plans">'+planGroups.map((g,i)=>'<fieldset class="av-admin-field"><legend>'+g.title+'</legend>'+moneyFields(g.labels,s.plans[i],'plan'+i+'_')+'</fieldset>').join('')+'<button class="btn primary" type="submit">Salvar preços dos planos</button></form></section></div>';
   if(message){const seen=document.querySelector('.av-admin-notice');seen.textContent=message;seen.focus();}
  }
@@ -694,6 +656,12 @@ function bindConsole(container){
   if((type==='rates'||type==='reviews')&&(!id||id!==selected||!filteredAdminProfiles('',getReview()).includes(id)))return;
   if(type==='access'){
    state.vipPhotos=form.elements.vipPhotos.checked;state.vipReviews=form.elements.vipReviews.checked;
+  }else if(type==='subscriberFee'){
+   const field=form.elements.monthlyFee,raw=field.value.trim(),fee=raw?parseRate(raw):null;
+   if(raw&&(!fee||fee<1)){field.setAttribute('aria-invalid','true');field.focus();document.querySelector('.av-admin-notice').textContent='Informe um valor mensal maior que zero ou deixe em branco.';return;}
+   try{const db=storage();if(!db)throw Error();if(fee===null)db.removeItem(subscriberPlanKey);else db.setItem(subscriberPlanKey,String(fee));render(fee===null?'Taxa mensal sem valor definido.':'Taxa mensal salva neste navegador. Nenhuma cobrança foi ativada.');}
+   catch{render('Não foi possível salvar neste navegador.');}
+   return;
   }else if(type==='reviews'){
    const flags=exampleReviews.map((_,i)=>form.elements.namedItem('review'+i).checked);
    if(id==='01')state.hiddenReviews=flags;else if(id!=='07')state.reviewOverrides[id]=flags;else return;
@@ -718,7 +686,7 @@ function bindConsole(container){
  picker.addEventListener('change',()=>{selected=picker.value;render();});
  window.addEventListener('storage',e=>{
   if(e.key===reviewKey||e.key===null)updateChoices();
-  else if(e.key===adminKey||e.key===rateKeyFor(selected)||e.key===localPhotosKey)render();
+  else if(e.key===adminKey||e.key===rateKeyFor(selected)||e.key===localPhotosKey||e.key===subscriberPlanKey)render();
  });
  el('admin-fila').addEventListener('av-review-changed',updateChoices);
  updateChoices();
@@ -762,95 +730,32 @@ function refreshCardPulse(){
   if(id)card.querySelector('.portfolio-foot')?.insertAdjacentHTML('beforebegin',pulseMarkup(reviewRows(Number(id)-1,false,prefs)));
  });
 }
-function bindPublicAccount(){
- const n=el('av-public-account');
- function draw(){if(!n)return;n.innerHTML=currentSubscriber()?'<a class="av-account-primary" href="./assinante.html?v=cadastro-completo#vitrine">Minha conta</a>':'<a href="./entrar.html?v=cadastro-completo">Entrar</a><a class="av-account-primary" href="./cadastro-assinante.html?v=cadastro-completo">Cadastrar</a>';}
- window.addEventListener('storage',e=>{if(e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===subscriberProfilesKey||e.key===null)draw();});draw();
-}
 function renderAccountPage(){
- const registering=mode==='cadastro',profile=q.get('perfil'),section=q.get('secao'),dest=subscriberReturn(profile,section);
- const loginLink=accountUrl('entrar',profile,section),registerLink=accountUrl('cadastro',profile,section);
- const title=registering?'Cadastro de assinante':'Entrar como assinante';
+ const registering=mode==='cadastro';
+ const title=registering?'Escolha sua assinatura':'Entrar como assinante';
  document.title=title+' | Agency VIP';
- const accountFields=registering
-  ? '<button type="button" class="btn outline av-reg-example" id="av-fill-subscriber">Preencher com dados de exemplo</button>'+
-    '<fieldset class="av-reg-group"><legend>Seu perfil de teste</legend><div class="av-reg-fields">'+
-    '<label>Nome de exibição<input name="display" type="text" minlength="2" maxlength="40" required autocomplete="off" placeholder="Ex.: Alex Demo"></label>'+
-    '<label>Usuário<input name="alias" type="text" required maxlength="25" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Ex.: leitor-demo"></label>'+
-    '<label class="av-reg-wide">E-mail fictício<input name="email" type="email" required maxlength="90" autocomplete="off" placeholder="Ex.: leitor@example.com"><small>Use um endereço de teste, como @example.com. Não é enviado e-mail.</small></label>'+
-    '<label>Estado (opcional)<select name="uf"><option value="">Não informar</option>'+subscriberStates.map(uf=>'<option>'+uf+'</option>').join('')+'</select></label>'+
-    '<label>Cidade (opcional)<input name="city" type="text" maxlength="45" autocomplete="off" placeholder="Ex.: Rio Verde"></label></div></fieldset>'+
-    '<fieldset class="av-reg-group"><legend>Código de acesso</legend><div class="av-reg-fields"><label>Crie um PIN de teste<input name="pin" type="password" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="6 números"></label>'+
-    '<label>Confirme o PIN<input name="confirmation" type="password" required inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="off" placeholder="Repita os 6 números"></label></div></fieldset>'+
-    '<label class="av-check"><input name="adult" type="checkbox" required> Confirmo que tenho 18 anos ou mais.</label>'
-  : '<label>Usuário ou e-mail fictício<input name="identity" required type="text" autocomplete="off" maxlength="90" autocapitalize="none" spellcheck="false" placeholder="Usuário ou e-mail de teste"></label>'+
-    '<label>Código de teste<input name="pin" type="password" inputmode="numeric" maxlength="6" autocomplete="off" required placeholder="Seu PIN de teste"></label>'+
-    '<p class="av-micro">Use o PIN que criou no cadastro. Cadastros antigos de teste continuam com o código 1234.</p>';
- const form='<form class="av-demo-form" id="av-subscriber-auth">'+accountFields+
- '<button class="btn primary" type="submit">'+(registering?'Criar cadastro de teste':'Entrar')+'</button><p id="av-subscriber-auth-status" class="av-status" role="status"></p></form>';
- layout('Assinantes','<a href="./index.html">Voltar à vitrine pública</a>',
-   '<section class="av-surface av-section av-account-card'+(registering?' av-account-register':'')+'"><div class="eyebrow">Agency VIP · Área de assinantes</div><h1>'+title+'</h1><p>'+(registering?'Use só dados fictícios e um PIN que não seja pessoal. O cadastro fica neste navegador.':'Entre com o usuário ou e-mail fictício cadastrado neste navegador.')+'</p>'+form+
-   '<div class="av-account-secondary">'+(registering?'<a href="'+loginLink+'">Já tenho cadastro</a>':'<a href="'+registerLink+'">Criar cadastro</a><button type="button" class="btn outline" id="av-subscriber-example">Entrar com conta de teste</button>')+'</div><p class="av-micro av-reg-note">A assinatura mensal será oferecida futuramente. Nenhuma cobrança é feita na demonstração.</p></section>');
- const f=el('av-subscriber-auth'),status=el('av-subscriber-auth-status'),example=el('av-subscriber-example'),prefill=el('av-fill-subscriber');
- const submit=f.querySelector('button[type="submit"]');
- let busy=false;
- if(!registering)f.elements.identity.value=savedSubscriber();
- async function enter(identity,pin){
-  if(await signInDemo(identity,pin))location.assign(dest);
-  else status.textContent='Usuário, e-mail de teste ou PIN incorreto.';
- }
- async function run(action){
-  if(busy)return;busy=true;submit.disabled=true;if(example)example.disabled=true;
-  try{await action();}catch{status.textContent='Não foi possível concluir neste navegador.';}
-  finally{busy=false;submit.disabled=false;if(example)example.disabled=false;}
- }
- f.addEventListener('submit',e=>{
+ const notes='<p class="av-micro">Ainda não recebemos dados de cadastro nem pagamentos por esta página. A ativação virá após a confirmação do pagamento.</p>';
+ const body=registering
+  ? '<p>Escolha a modalidade antes de finalizar o cadastro.</p><form id="av-subscriber-plan-form" class="av-demo-form"><fieldset class="av-reg-group"><legend>Taxa de assinante</legend><label class="av-subscriber-plan-card"><input type="radio" name="subscriberPlan" value="monthly" required><span><strong>Assinatura mensal</strong><b id="av-subscriber-monthly-fee"></b></span></label></fieldset><div class="av-plan-next"><button type="submit" class="btn primary">Salvar escolha</button><button class="btn outline" type="button" disabled>Finalizar cadastro</button></div><p id="av-subscriber-plan-status" class="av-status" role="status"></p></form><ol class="av-subscriber-plan-steps" aria-label="Etapas da assinatura"><li>Escolher a assinatura.</li><li>Salvar o cadastro como pagamento pendente, quando os cadastros forem abertos.</li><li>Confirmar o pagamento para ativar o acesso.</li></ol>'
+  : '<p>A entrada para contas de assinante estará disponível quando os cadastros e a confirmação de pagamento forem ativados.</p><div class="av-account-secondary"><a href="./cadastro-assinante.html?v=taxa-assinante">Ver assinatura mensal</a></div>';
+ layout('Assinantes','<a href="./index.html?v=taxa-assinante">Voltar à vitrine pública</a>',
+   '<section class="av-surface av-section av-account-card'+(registering?' av-account-register':'')+'"><div class="eyebrow">Agency VIP · Área de assinantes</div><h1>'+title+'</h1>'+body+notes+'</section>');
+ if(!registering)return;
+ const form=el('av-subscriber-plan-form'),status=el('av-subscriber-plan-status'),radio=form.elements.subscriberPlan;
+ const paint=()=>{const price=readMonthlySubscriberFee();el('av-subscriber-monthly-fee').textContent=price===null?'Valor a definir':avCurrency.format(price/100)+' por mês';};
+ radio.checked=hasMonthlyChoice();
+ if(radio.checked)status.textContent='Escolha salva neste navegador. Nenhum cadastro foi enviado.';
+ form.addEventListener('submit',e=>{
   e.preventDefault();
-  run(async()=>{
-   const pin=f.elements.pin.value.trim();
-   if(!registering){await enter(normalizeSubscriberName(f.elements.identity.value),pin);return;}
-   const alias=normalizeSubscriberName(f.elements.alias.value),email=normalizeSubscriberName(f.elements.email.value),display=f.elements.display.value.trim(),uf=f.elements.uf.value,city=f.elements.city.value.trim();
-   if(!isSubscriberName(alias)||alias===sampleSubscriber){status.textContent='Escolha um usuário fictício de 3 a 25 caracteres: letras sem acento, números ou hífen.';return;}
-   if(display.length<2||display.length>40){status.textContent='Informe um nome de exibição de 2 a 40 caracteres.';return;}
-   if(!isDemoEmail(email)){status.textContent='Use um e-mail fictício como leitor@example.com.';return;}
-   if(!/^[0-9]{6}$/.test(pin)||pin!==f.elements.confirmation.value.trim()){status.textContent='Os dois campos precisam ter o mesmo PIN de seis números.';return;}
-   const error=await newSubscriberProfile({alias,email,display,uf:subscriberStates.includes(uf)?uf:'',city:city.slice(0,45)},pin);
-   if(error){status.textContent=error;return;}
-   location.assign(loginLink);
-  });
+  if(!radio.checked){radio.focus();return;}
+  status.textContent=saveMonthlyChoice(radio.value)?'Escolha salva neste navegador. Nenhum cadastro foi enviado nem cobrado.':'O navegador não conseguiu salvar a escolha.';
  });
- prefill?.addEventListener('click',()=>{
-  const p=readSubscriberProfiles(),used=new Set(p.rows.flatMap(r=>[r.alias,r.email]));let n=1;
-  while(used.has('leitor-demo-'+n)||used.has('leitor'+n+'@example.com'))n++;
-  f.elements.display.value='Alex Demo';
-  f.elements.alias.value='leitor-demo-'+n;f.elements.email.value='leitor'+n+'@example.com';
-  f.elements.uf.value='GO';f.elements.city.value='Rio Verde';f.elements.pin.value=f.elements.confirmation.value='246810';
-  status.textContent='Dados fictícios preenchidos. O PIN de exemplo é 246810. Confirme a maioridade para continuar.';
- });
- example?.addEventListener('click',()=>run(()=>enter(sampleSubscriber,sampleSubscriberPin)));
+ window.addEventListener('storage',e=>{if(e.key===subscriberPlanKey||e.key===null)paint();});
+ paint();
 }
 function layout(label,back,body,extra=''){
   el('site').innerHTML='<div class="av-routebar"><div class="wrap"><a class="brand" href="'+roleHome+'" aria-label="Agency VIP, início deste ambiente"><img class="av-brand-mark" src="./agencyvip-logo.svg#monograma" alt="" width="43" height="32" decoding="async"><span class="wordmark">AGENCY <b>VIP</b></span></a><span class="av-role-label">'+label+' · DEMONSTRAÇÃO 18+</span>'+back+'<div class="av-theme-picker" role="group" aria-label="Tema da página"><button type="button" data-av-theme="light" aria-pressed="true" aria-label="Tema claro">Claro</button><button type="button" data-av-theme="dark" aria-pressed="false" aria-label="Tema escuro">Escuro</button></div></div></div>';
   root.innerHTML='<main class="wrap section av-route">'+body+extra+'</main><footer class="footer av-route-foot"><div class="wrap"><a href="'+roleHome+'">Início deste ambiente</a><a href="#regras">Regras e privacidade</a></div></footer>';
-  if(sub){
-   const rail=el('site').querySelector('.av-routebar > .wrap'),account=document.createElement('div');
-   account.className='av-account-top';account.setAttribute('aria-label','Conta de assinante');
-   account.innerHTML=(pid?'<a href="./assinante.html?v=cadastro-completo#av-subscriber-panel">Minha conta</a>':'<button type="button" id="av-toggle-subscriber" aria-expanded="false" aria-controls="av-subscriber-panel">Minha conta</button>')+'<button type="button" id="av-logout-subscriber">Sair</button>';
-   rail.append(account);
-   const panel=el('av-subscriber-panel'),toggle=el('av-toggle-subscriber');
-   if(panel&&toggle){
-    const alias=currentSubscriber(),member=subscriberProfile(alias);
-    el('av-subscriber-name').textContent=member?.display||alias;
-    const info=el('av-subscriber-account-info');
-    if(info){info.textContent=member?[member.alias,member.email,[member.city,member.uf].filter(Boolean).join(' / ')].filter(Boolean).join(' · '):'';info.hidden=!info.textContent;}
-    const show=()=>{panel.hidden=false;toggle.setAttribute('aria-expanded','true');};
-    if(location.hash==='#av-subscriber-panel')show();
-    toggle.addEventListener('click',()=>{if(panel.hidden)show();else{panel.hidden=true;toggle.setAttribute('aria-expanded','false');}});
-   }
-   el('av-logout-subscriber').addEventListener('click',()=>{try{storage()?.removeItem(subscriberSessionKey);}catch{}location.replace('./index.html');});
-   window.addEventListener('pageshow',()=>{if(!currentSubscriber())location.replace('./index.html');});
-   window.addEventListener('storage',e=>{if((e.key===subscriberSessionKey||e.key===subscriberAccountKey||e.key===subscriberProfilesKey||e.key===null)&&!currentSubscriber())location.replace('./index.html');});
-  }
   const routeFooter=root.querySelector('footer');
   root.insertBefore(rulesPanel,routeFooter);
   el('site').append(root);
@@ -1548,7 +1453,7 @@ if(pid!==null){
  renderAccountPage();
 } else if(sub) {
  document.title='Área de assinantes | Agency VIP';
- layout('Assinante','<a href="#vitrine">Minha vitrine</a>','<section class="av-surface av-section av-subscriber-panel" id="av-subscriber-panel" hidden><h2>Perfil de assinante</h2><p><strong id="av-subscriber-name"></strong></p><p id="av-subscriber-account-info" class="av-micro" hidden></p><p class="av-micro">Acesso de demonstração · sem cobrança.</p></section>');
+ layout('Assinante','<a href="#vitrine">Minha vitrine</a>','<p class="av-micro av-subscriber-panel">Prévia da área de assinantes · sem necessidade de cadastro.</p>');
  root.querySelector('main').classList.add('av-subscriber-catalog');
  catalog.classList.remove('section','wrap');
  catalog.querySelector('#av-vitrine-title').textContent='Vitrine VIP';
@@ -1558,7 +1463,7 @@ if(pid!==null){
 } else if(mode==='admin'){
  document.title='Painel administrativo | Agency VIP';
  layout('Administração','<a href="#admin-fila">Fila de perfis</a>',
- '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><p>Somente dados fictícios. Este link de demonstração não tem autenticação; as alterações ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos administrativos"><a href="#admin-fila">Aprovações</a> · <a href="#admin-anunciantes">Anunciantes</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos</a></nav></header>'+
+ '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><p>Somente dados fictícios. Este link de demonstração não tem autenticação; as alterações ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos administrativos"><a href="#admin-fila">Aprovações</a> · <a href="#admin-anunciantes">Anunciantes</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos de anúncio</a> · <a href="#admin-taxa-assinante">Taxa de assinante</a></nav></header>'+
  '<p class="av-admin-notice" role="status" tabindex="-1"></p><div class="av-route-grid"><section class="av-surface av-section av-registration" id="admin-fila"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>Verificação privada</h2><p>A fila simula a conferência da foto, do documento com foto, do vídeo e da maioridade. Não há envio de arquivos reais.</p></aside></div><section id="admin-anunciantes" class="av-surface av-section av-admin-find"><h2>Buscar anunciante</h2><div class="av-admin-find-fields"><label>Buscar por código, nome ou cidade<input id="av-admin-find" type="search" placeholder="Ex.: #2112-2, Modelo 02 ou Goiânia" autocomplete="off"></label><label>Anunciante<select id="av-admin-pick"></select></label></div><div class="av-admin-find-tools"><span id="av-admin-find-status" role="status"></span><a id="av-admin-profile-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública</a></div></section><div id="av-admin-console"></div>');
  bindReview(el('admin-fila'),true);
  bindConsole(el('av-admin-console'));
@@ -1647,7 +1552,6 @@ if(pid!==null){
 } else {
  root.remove();
  panels[0].remove();
- bindPublicAccount();
  bindCatalog();
 }
 function scrollHash(){const target=el(location.hash.slice(1));if(target)target.scrollIntoView();}
