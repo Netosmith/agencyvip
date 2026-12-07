@@ -297,6 +297,12 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-admin-find-tools{display:flex;align-items:center;gap:.4rem .75rem;flex-wrap:wrap;margin:.5rem 0 0}
 .av-admin-find-tools a{color:var(--gold);text-decoration:underline}
 @media(max-width:580px){.av-admin-find-fields{grid-template-columns:1fr}}
+
+.av-upload-field{display:grid;gap:.3rem}.av-upload-field input{width:100%;min-width:0;padding:.35rem;border:1px solid var(--line);border-radius:.6rem;background:var(--paper);color:var(--white);font:inherit}
+.av-upload-field input::file-selector-button{margin-inline-end:.52rem;padding:.48rem .65rem;border:1px solid var(--edge);border-radius:.45rem;background:var(--panel);color:var(--gold);font:inherit;cursor:pointer}
+.av-upload-actions{display:flex;gap:.45rem;flex-wrap:wrap;margin:.55rem 0}
+.av-upload-tile{min-width:0;display:grid;gap:.3rem}.av-upload-tile .btn{justify-self:start}.av-upload-tile img{max-width:100%}
+.av-upload-cover{width:100%;height:100%;min-height:150px;max-height:245px;object-fit:cover}
 </style>
 </head>
 <body>
@@ -397,14 +403,14 @@ if(!pid&&audience==='visitante'&&mode!=='revisao'&&location.hash==='#planos'){lo
 if(location.hash==='#ambientes')history.replaceState(null,'',location.pathname+location.search+(mode==='anunciante'?'#cadastro':'#vitrine'));
 const names=['Clássico','Editorial','Contemporâneo','Minimalista','Sofisticado','Noturno','Cadastro de exemplo'];
 
-const reviewKey='agencyvip-demo-review-v1';
+const reviewKey='agencyvip-demo-review-v2';
 const reviewLabels={draft:'Cadastro não enviado',pending:'Em avaliação',changes:'Ajustes solicitados',approved:'Aprovado'};
 function readReview(db){
  try{const state=db.getItem(reviewKey);return Object.hasOwn(reviewLabels,state)?state:'draft';}catch{return 'draft';}
 }
-function nextReview(state,action,hasPhoto=false,hasId=false){
- if((state==='draft'||state==='changes')&&action==='send'&&hasPhoto&&hasId)return 'pending';
- if(state==='pending'&&action==='approve')return 'approved';
+function nextReview(state,action,hasPhoto=false,hasId=false,publicReady=false){
+ if((state==='draft'||state==='changes')&&action==='send'&&hasPhoto&&hasId&&publicReady)return 'pending';
+ if(state==='pending'&&action==='approve'&&publicReady)return 'approved';
  if(state==='pending'&&action==='request')return 'changes';
  if(state==='approved'&&action==='reset')return 'draft';
  return null;
@@ -452,7 +458,7 @@ const panels=['planos','verificacao'].map(id=>document.getElementById(id));
 const link=(id,isSub=false)=>routes[isSub?'assinante':'visitante']+'?perfil='+id;
 const el=id=>document.getElementById(id);
 const video=()=>'<video class="av-video" controls playsinline preload="metadata" aria-label="Vídeo institucional de exemplo, sem áudio" src="data:video/mp4;base64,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"></video><p class="av-micro">Vídeo ilustrativo da Agency VIP, sem áudio. Não é material de verificação.</p>';
-const photos=(number,vip=false)=>'<div class="av-media-grid">'+(vip?[2]:[number%2,(number+1)%2]).map((i,index)=>{
+const photos=(number,vip=false)=>number===6&&!vip?localGalleryMarkup(readLocalPhotos()):'<div class="av-media-grid">'+(vip?[2]:[number%2,(number+1)%2]).map((i,index)=>{
  const x=promo[i];
  return '<figure><a class="av-fig-link" href="'+x.src+'" target="_blank" rel="noopener noreferrer" aria-label="Abrir foto ilustrativa '+(index+1)+' em outra aba"><img src="'+x.src+'" alt="'+x.alt+'" loading="lazy" referrerpolicy="no-referrer"></a><figcaption><a href="'+x.url+'" target="_blank" rel="noopener noreferrer">Foto ilustrativa: '+x.credit+' / Unsplash</a></figcaption></figure>';
 }).join('')+'</div>';
@@ -595,7 +601,7 @@ const reviewDesk='./?ambiente=revisao';
 const sampleLink=routes.visitante+'?perfil=07';
 const badge=state=>'<span class="av-review-badge av-review-'+state+'">'+reviewLabels[state]+'</span>';
 function reviewChange(action,photo,id){
- const result=nextReview(getReview(),action,photo,id);
+ const result=nextReview(getReview(),action,photo,id,localPhotoReady(readLocalPhotos()));
  if(!result)return false;
  try{storage().setItem(reviewKey,result);return true;}catch{return false;}
 }
@@ -616,7 +622,88 @@ function refreshCardPrices(){
 }
 
 const coverChoiceKey='agencyvip-demo-cover-v1';
+const localPhotosKey='agencyvip-demo-public-photos-v1',maxLocalPhotos=5;
+const isLocalImage=s=>typeof s==='string'&&(/^(?:demo:0|demo:1)$/.test(s)||(s.length<=350000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(s)));
+function readLocalPhotos(){
+ try{
+  const v=JSON.parse(storage()?.getItem(localPhotosKey)??'null');
+  if(v&&Array.isArray(v.images)&&v.images.length<=maxLocalPhotos&&v.images.every(isLocalImage)&&new Set(v.images).size===v.images.length){
+   const cover=Number.isInteger(v.cover)&&v.cover>=0&&v.cover<v.images.length?v.cover:null;
+   return {images:v.images,cover};
+  }
+ }catch{}
+ return {images:[],cover:null};
+}
+function localPhotoReady(v){return v.images.length>=2&&v.cover!==null;}
+function uploadedGallery(v=readLocalPhotos()){return v.images.map((src,i)=>src.startsWith('demo:')?promo[Number(src.slice(-1))]:{src,alt:'Foto pública '+(i+1)});}
+function localGalleryMarkup(v){
+ return '<div class="av-media-grid">'+uploadedGallery(v).map((p,i)=>'<figure><img src="'+p.src+'" alt="'+p.alt+'" loading="lazy" referrerpolicy="no-referrer"><figcaption>Foto '+(i+1)+(i===v.cover?' · Capa da vitrine':'')+'</figcaption></figure>').join('')+'</div>';
+}
+async function preparePublicPhoto(file){
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>12*1024*1024)throw Error('format');
+ let bitmap;
+ try{
+  bitmap=await createImageBitmap(file);
+  const canvas=document.createElement('canvas'),scale=Math.min(1,800/Math.max(bitmap.width,bitmap.height));
+  canvas.width=Math.max(1,Math.round(bitmap.width*scale));canvas.height=Math.max(1,Math.round(bitmap.height*scale));
+  const ctx=canvas.getContext('2d',{alpha:false});
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(bitmap,0,0,canvas.width,canvas.height);
+  for(const q of [.78,.6,.43,.25]){
+   const src=canvas.toDataURL('image/jpeg',q);
+   if(isLocalImage(src))return src;
+  }
+  throw Error('size');
+ }finally{bitmap?.close();}
+}
+function bindPublicPhotoUpload(updateMedia){
+ const input=el('av-public-upload'),sample=el('av-upload-samples'),holder=el('av-cover-options'),status=el('av-cover-status');
+ let busy=false;
+ const editable=()=>['draft','changes'].includes(getReview());
+ function draw(note=''){
+  const v=readLocalPhotos(),allow=editable()&&!busy;
+  input.disabled=sample.disabled=!allow;
+  holder.replaceChildren();
+  uploadedGallery(v).forEach((p,i)=>{
+   const tile=document.createElement('div');tile.className='av-upload-tile';
+   const label=document.createElement('label');label.className='av-cover-choice';
+   const radio=document.createElement('input');radio.type='radio';radio.name='uploadCover';radio.checked=v.cover===i;radio.disabled=!allow;
+   const caption=document.createElement('span');caption.textContent='Usar foto '+(i+1)+' como capa';
+   label.append(radio,mediaImg(p,''),caption);tile.append(label);
+   radio.addEventListener('change',()=>{if(editable())persist({...v,cover:i});});
+   const remove=document.createElement('button');remove.type='button';remove.className='btn outline';remove.disabled=!allow;remove.textContent='Remover foto '+(i+1);
+   remove.addEventListener('click',()=>{if(!editable())return;persist({images:v.images.filter((_,j)=>j!==i),cover:v.cover===null||v.cover===i?null:v.cover>i?v.cover-1:v.cover});});
+   tile.append(remove);holder.append(tile);
+  });
+  status.textContent=note||(busy?'Preparando as fotos…':!editable()?'As fotos ficam bloqueadas durante a avaliação e após a aprovação.':localPhotoReady(v)?v.images.length+' fotos públicas. Capa escolhida.':'Faltam '+(v.images.length<2?'fotos públicas (mínimo de 2)'+(v.cover===null?' e a escolha da capa':''):'escolher a foto de capa')+'.');
+  updateMedia();
+ }
+ function persist(v){
+  try{storage().setItem(localPhotosKey,JSON.stringify(v));draw();window.dispatchEvent(new Event('av-public-photos-changed'));}
+  catch{draw('O navegador não conseguiu salvar as fotos. Libere espaço ou escolha arquivos menores.');}
+ }
+ function append(images){
+  const v=readLocalPhotos(),merged=[...new Set([...v.images,...images])].slice(0,maxLocalPhotos);
+  persist({...v,images:merged});
+ }
+ sample.addEventListener('click',()=>{if(editable()&&!busy)append(['demo:0','demo:1']);});
+ input.addEventListener('change',async()=>{
+  if(!editable()||busy)return;
+  const files=[...input.files], limit=maxLocalPhotos-readLocalPhotos().images.length;
+  input.value='';
+  if(!files.length)return;
+  if(files.length>limit){draw('Você pode adicionar até '+maxLocalPhotos+' fotos. Selecione no máximo '+limit+' agora.');return;}
+  busy=true;draw();
+  let photos=[];
+  try{photos=await Promise.all(files.map(preparePublicPhoto));}
+  catch{busy=false;draw('Use fotos JPG, PNG ou WebP de até 12 MB, sem arquivos corrompidos.');return;}
+  busy=false;if(editable())append(photos);else draw();
+ });
+ window.addEventListener('storage',e=>{if(e.key===localPhotosKey||e.key===reviewKey||e.key===null)draw();});
+ el('cadastro').addEventListener('av-review-changed',()=>draw());
+ draw();
+}
 function publicGallery(index){
+ if(index===6)return uploadedGallery();
  return [index%2,(index+1)%2].map(i=>promo[i]).filter(x=>x?.src).slice(0,5);
 }
 function chosenCover(){
@@ -635,7 +722,7 @@ function assignCarousels(){
   if(!id)return;
   const photos=publicGallery(Number(id)-1);
   if(!photos.length)return;
-  const order=id==='01'?chosenCover():0;
+  const order=id==='01'?chosenCover():id==='07'?(readLocalPhotos().cover??0):0;
   const previous=card.querySelector('.av-carousel');
   if(previous?.dataset.cover===String(order))return;
   const list=[photos[order],...photos.filter((_,i)=>i!==order)].slice(0,5);
@@ -706,25 +793,6 @@ function assignCarousels(){
   card.classList.add('av-has-carousel');update(0);
  });
 }
-function initCoverPicker(){
- const form=el('av-cover-picker'),holder=el('av-cover-options'),status=el('av-cover-status'),gallery=publicGallery(0);
- gallery.forEach((photo,i)=>{
-  const label=document.createElement('label');label.className='av-cover-choice';
-  const radio=document.createElement('input');radio.type='radio';radio.name='cover';radio.value=String(i);radio.required=true;
-  const caption=document.createElement('span');caption.textContent='Foto '+(i+1)+' · '+photo.alt;
-  label.append(radio,mediaImg(photo,''),caption);holder.append(label);
- });
- const sync=()=>{const n=chosenCover();[...holder.querySelectorAll('input')].forEach((r,i)=>{r.checked=i===n;});status.textContent='Capa atual: Foto '+(n+1)+'.';};
- form.addEventListener('submit',e=>{
-  e.preventDefault();const selected=holder.querySelector('input:checked');if(!selected)return;
-  try{storage().setItem(coverChoiceKey,selected.value);sync();status.textContent+=' Capa salva nas vitrines deste navegador.';}
-  catch{status.textContent='O navegador não permitiu salvar a capa.';}
- });
- window.addEventListener('storage',e=>{if(e.key===coverChoiceKey||e.key===null)sync();});
- sync();
-}
-
-
 const demoLocation={
  '01':{gender:'mulheres',state:'GO',city:'Rio Verde',district:'Setor Central',age:27,center:[-17.79,-50.92]},
  '02':{gender:'homens',state:'GO',city:'Goiânia',district:'Setor Bueno',age:32,center:[-16.68,-49.26]},
@@ -1029,7 +1097,7 @@ function bindCatalog(){
  const sync=()=>{refreshMockCard();refreshCardPrices();assignCarousels();refreshFilters();refreshCardBlurbs();refreshCardPulse();refreshShowcaseCopy();};
  sync();
  window.addEventListener('storage',e=>{
-  if(e.key===reviewKey||e.key===null)sync();
+  if(e.key===reviewKey||e.key===localPhotosKey||e.key===null)sync();
   else if(isRateKey(e.key)){refreshCardPrices();refreshFilters();}
   else if(e.key===coverChoiceKey)assignCarousels();
   else if(e.key===cardBlurbKey||e.key===profileCopyKey){refreshCardBlurbs();refreshShowcaseCopy();}
@@ -1039,7 +1107,7 @@ function bindCatalog(){
 function refreshMockCard(){
  const grid=catalog.querySelector('.vitrine-grid');
  grid.querySelector('[data-review-profile]')?.remove();
- if(getReview()!=='approved')return;
+ if(getReview()!=='approved'||!localPhotoReady(readLocalPhotos()))return;
  const card=document.createElement('article');
  card.className='portfolio-card';card.dataset.reviewProfile='07';
  card.innerHTML=cover[6]+'<div class="portfolio-copy"><h3>Perfil de teste</h3><p>Cadastro aprovado na simulação</p><div class="portfolio-foot"><span class="av-verified-chip">✓ Verificado · exemplo</span><a class="portfolio-link" href="'+link('07',sub)+'" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de teste em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div>';
@@ -1051,7 +1119,7 @@ function bindReview(container,isDesk){
      const notes=state==='pending'?'<p>Confira se a foto de verificação corresponde ao documento oficial com foto e se o documento comprova 18 anos completos. Os itens abaixo são fictícios.</p><ul class="av-review-items"><li>Foto de verificação de exemplo recebida</li><li>Documento de identificação com foto de exemplo recebido</li></ul><form class="av-demo-form"><label class="av-check"><input type="checkbox" name="conferido"> Simular conferência de identidade e maioridade</label><div class="av-review-actions"><button class="btn primary" type="submit" data-action="approve" disabled>Aprovar perfil de teste</button><button class="btn outline" type="submit" data-action="request">Solicitar ajustes</button></div></form>':state==='approved'?'<p>O perfil de teste já pode ser visto na vitrine deste navegador. Os dados de verificação não aparecem no perfil.</p><a class="btn outline" href="'+sampleLink+'">Ver perfil de teste</a>':state==='changes'?'<p>A anunciante já pode simular um novo envio.</p>':'<p>A fila está vazia. Envie um cadastro de teste pelo painel de anunciante.</p>';
      return '<h2>Fila de avaliação</h2>'+badge(state)+notes;
    }
-   const prep='<p>A avaliação exige uma foto de verificação com o rosto visível, segurando um papel com “Agency VIP” e a data, e um documento oficial de identificação com foto para conferir identidade e maioridade.</p><form class="av-demo-form"><fieldset class="av-review-field"><legend>Materiais obrigatórios de exemplo</legend><label class="av-check"><input type="checkbox" name="foto" required> Simular envio da foto de verificação</label><label class="av-check"><input type="checkbox" name="documento" required> Simular envio do documento com foto</label></fieldset><button class="btn primary" type="submit" data-action="send">'+(state==='changes'?'Reenviar cadastro para avaliação':'Enviar cadastro para avaliação')+'</button></form>';
+   const prep='<p>A avaliação exige uma foto de verificação com o rosto visível, segurando um papel com “Agency VIP” e a data, e um documento oficial de identificação com foto para conferir identidade e maioridade.</p><form class="av-demo-form"><fieldset class="av-review-field"><legend>Materiais obrigatórios de exemplo</legend><label class="av-check"><input type="checkbox" name="foto" required> Simular envio da foto de verificação</label><label class="av-check"><input type="checkbox" name="documento" required> Simular envio do documento com foto</label></fieldset><p data-upload-hint class="av-micro"></p><a href="#minha-midia" class="av-review-textlink">Adicionar fotos públicas e escolher a capa</a><button class="btn primary" type="submit" data-action="send">'+(state==='changes'?'Reenviar cadastro para avaliação':'Enviar cadastro para avaliação')+'</button></form>';
    const notes=(state==='draft'||state==='changes')?(state==='changes'?'<p>Revise a foto e o documento antes do reenvio.</p>':'')+prep:state==='pending'?'<p>Cadastro de teste recebido. O perfil permanece fora da vitrine enquanto aguarda aprovação.</p>':'<p>O perfil de teste aparece na vitrine deste navegador. A foto de verificação e o documento não aparecem no perfil público.</p><div class="av-review-actions">'+(internal?'<a class="btn primary" href="'+sampleLink+'">Ver perfil aprovado</a>':'')+'<form><button type="submit" data-action="reset" class="btn outline">Reiniciar simulação</button></form></div>';
    return '<h2>Cadastro e verificação</h2>'+badge(state)+notes+'<p class="av-micro">Área de demonstração. Não envie documentos reais.</p>'+(internal?'<a class="av-review-textlink" href="'+reviewDesk+'">Abrir revisão simulada →</a>':'')+'';
  };
@@ -1060,35 +1128,39 @@ function bindReview(container,isDesk){
    const status=container.querySelector('[role="status"]');
    if(message){status.textContent=message;status.focus();}
    const form=container.querySelector('form');if(!form)return;
-   const approve=form.querySelector('[data-action="approve"]');
+   const approve=form.querySelector('[data-action="approve"]'), send=form.querySelector('[data-action="send"]');
+   const setMediaStatus=()=>{if(send){const ready=localPhotoReady(readLocalPhotos());send.disabled=!ready;const hint=container.querySelector('[data-upload-hint]');if(hint)hint.textContent=ready?'Etapa de fotos públicas concluída.':'Antes de enviar, adicione 2 fotos públicas e escolha a capa.';}};
+   setMediaStatus();
    const check=form.elements.namedItem('conferido');
    if(approve&&check)check.addEventListener('change',()=>{approve.disabled=!check.checked;});
    form.addEventListener('submit',e=>{
      e.preventDefault();
      const action=e.submitter?.dataset.action;
      if(action==='approve'&&!check?.checked)return;
+     if((action==='send'||action==='approve')&&!localPhotoReady(readLocalPhotos())){status.textContent='São necessárias pelo menos 2 fotos públicas e uma capa escolhida.';return;}
      const ok=reviewChange(action,form.elements.namedItem('foto')?.checked,form.elements.namedItem('documento')?.checked);
      if(ok){render({send:'Cadastro enviado para avaliação.',approve:'Perfil de teste aprovado.',request:'Ajustes solicitados.',reset:'Simulação reiniciada.'}[action]);container.dispatchEvent(new Event('av-review-changed'));}
      else status.textContent='Não foi possível salvar a mudança neste navegador. Reabra a página e tente novamente.';
    });
  }
- window.addEventListener('storage',e=>{if(e.key===reviewKey||e.key===null)render();});
+ window.addEventListener('storage',e=>{if(e.key===reviewKey||e.key===localPhotosKey||e.key===null)render();});
+ window.addEventListener('av-public-photos-changed',()=>{const send=container.querySelector('[data-action="send"]');if(!send)return;const ready=localPhotoReady(readLocalPhotos());send.disabled=!ready;container.querySelector('[data-upload-hint]').textContent=ready?'Etapa de fotos públicas concluída.':'Antes de enviar, adicione 2 fotos públicas e escolha a capa.';});
  render();
 }
 
 if(pid!==null){
- const index=/^0[1-6]$/.test(pid)||(pid==='07'&&getReview()==='approved')?Number(pid)-1:-1;
+ const index=/^0[1-6]$/.test(pid)||(pid==='07'&&getReview()==='approved'&&localPhotoReady(readLocalPhotos()))?Number(pid)-1:-1;
  const back='<a href="'+roleHome+'">'+(sub?'Voltar à vitrine de assinantes':'Voltar à vitrine')+'</a>';
  if(index<0){layout('Perfil',back,'<div class="av-route-head"><h1>Perfil não encontrado</h1><p>Volte para a vitrine e escolha um dos seis modelos.</p>'+back+'</div>');document.title='Perfil não encontrado | Agency VIP';return;}
  const title=pid==='07'?'Perfil de teste':'Modelo '+pid;
- if(pid==='07')window.addEventListener('storage',e=>{if((e.key===reviewKey||e.key===null)&&getReview()!=='approved')location.reload();});
+ if(pid==='07')window.addEventListener('storage',e=>{if(e.key===reviewKey||e.key===localPhotosKey||e.key===null)location.reload();});
  document.title=title+' | Agency VIP';
  const locked='<section class="av-surface av-lock av-section"><h2>Conteúdo exclusivo de assinantes</h2><p>No modo visitante, fotos VIP e avaliações ficam indisponíveis.</p></section>';
  const vipPhotos=sub?'<div id="av-subscriber-photos" hidden></div>':'';
  const vip='<div class="av-stack" id="av-subscriber-content" hidden></div>';
  layout(sub?'Assinante':'Visitante',back,
    '<header class="av-profile-head av-portrait"><div class="av-portrait-copy"><div class="eyebrow">Ficha Agency VIP · '+names[index]+'</div><h1>'+title+'</h1><p class="av-profile-blurb" id="av-profile-blurb" hidden></p><p class="av-profile-bio" id="av-profile-bio" hidden></p><p class="av-profile-demo-note">Perfil fictício de demonstração.</p><div class="av-profile-meta">'+
-   (index%2===0?'<span class="av-verified-chip">✓ Perfil verificado · exemplo</span>':'<span class="av-chip">Verificação pendente · exemplo</span>')+'<span class="av-chip">'+demoLocation[pid].city+' · '+demoLocation[pid].state+'</span></div></div>'+cover[index]+'</header>'+
+   (index%2===0?'<span class="av-verified-chip">✓ Perfil verificado · exemplo</span>':'<span class="av-chip">Verificação pendente · exemplo</span>')+'<span class="av-chip">'+demoLocation[pid].city+' · '+demoLocation[pid].state+'</span></div></div>'+(pid==='07'?'<img class="av-upload-cover" src="'+uploadedGallery()[readLocalPhotos().cover].src+'" alt="Capa do perfil de teste">':cover[index])+'</header>'+
    '<nav class="av-profile-guide" aria-label="Nesta ficha"><a href="#horarios">Agenda</a><a href="#valores">Valores</a><a href="#av-details-info">Sobre o perfil</a><a href="#fotos-publicas">Galeria</a></nav>'+
    '<div class="av-route-grid av-portrait-layout"><div class="av-stack"><section class="av-surface av-section" id="av-details-info"><span class="av-kicker">Ficha do anúncio</span><h2>Sobre o perfil</h2><div class="av-detail-line" id="caracteristicas"><h3>Características</h3><ul class="av-info-chips"></ul><p hidden>Não informadas.</p></div><div class="av-detail-line" id="servicos"><h3>Serviços anunciados</h3><ul class="av-info-chips"></ul><p hidden>Não informados.</p></div></section>'+
    '<section class="av-surface av-section" id="fotos-publicas"><h2>Fotos públicas</h2>'+photos(index)+'</section>'+vipPhotos+'<section class="av-surface av-section" id="videos"><h2>Vídeos públicos</h2>'+video()+'</section>'+(sub?vip:locked)+'</div>'+
@@ -1134,7 +1206,7 @@ if(pid!==null){
  '<div class="av-route-grid"><section class="av-surface av-section av-registration" id="cadastro"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>O que fica privado?</h2><p>O rosto deve aparecer na foto de verificação, mas não precisa aparecer nas fotos públicas. A foto de verificação e o documento ficam fora da vitrine, reservados à equipe autorizada na versão real. O público só vê o selo após aprovação.</p></aside></div>'+
  '<section class="av-surface av-section av-info-editor" id="detalhes-atendimento"><h2>Características, serviços e horários</h2><p>Edite a ficha do Modelo 01. O contato é ocultado fora dos horários informados. Se o fim for anterior ao início, o turno termina no dia seguinte.</p><form id="av-info-form" class="av-demo-form"><div id="av-detail-controls"></div><h3>Horários da semana · Brasília</h3><div id="av-hours-editor"></div><button class="btn primary" type="submit">Salvar detalhes e horários</button><p id="av-info-status" class="av-status" role="status"></p></form></section><div class="av-dash-grid"><section class="av-surface av-section" id="meu-perfil"><h2>Meu perfil</h2><form id="av-owner-profile" class="av-demo-form"><label>Nome de exibição <input name="titulo" type="text" required maxlength="45" value="Modelo 01" autocomplete="off"></label><label>Descrição da prévia <textarea name="fraseVitrine" maxlength="160" rows="3" aria-describedby="av-blurb-help av-blurb-count" placeholder="Ex.: Gosto de uma boa conversa e de combinar os detalhes com calma."></textarea><span class="av-blurb-help"><small id="av-blurb-help">Opcional. Escreva uma apresentação, um diferencial ou uma promoção. Aparece no card e logo abaixo do nome no perfil.</small><small id="av-blurb-count">0/160</small></span></label><label>Descrição do perfil <textarea name="descricao" maxlength="500" rows="5" aria-describedby="av-bio-help av-bio-count" placeholder="Conte um pouco mais sobre seu perfil."></textarea><span class="av-blurb-help"><small id="av-bio-help">Opcional. Aparece só na ficha completa, abaixo da descrição curta.</small><small id="av-bio-count">0/500</small></span></label><button class="btn primary" type="submit">Salvar na demonstração</button></form><p id="av-owner-status" class="av-status" role="status"></p></section>'+
  '<section class="av-surface av-section" id="av-owner-preview"><h2>Prévia do meu anúncio</h2><h3 id="av-owner-name">Modelo 01</h3><p class="av-micro">Descrição da prévia</p><p id="av-owner-blurb" class="av-card-blurb" hidden></p><p class="av-micro">Descrição do perfil</p><p id="av-owner-bio" hidden></p><p id="av-owner-media" class="av-micro"></p><div id="av-owner-public-media"></div><div id="av-owner-vip-media" hidden></div><div id="av-owner-video" hidden>'+video()+'</div></section>'+
- '<section class="av-surface av-section" id="minha-midia"><h2>Minhas fotos e vídeos</h2><form id="av-owner-gallery" class="av-demo-form"><fieldset><legend>Visibilidade da mídia de exemplo</legend><label class="av-check"><input type="checkbox" name="foto" checked> Exibir fotos públicas</label><label class="av-check"><input type="checkbox" name="vip"> Incluir foto na galeria VIP</label><label class="av-check"><input type="checkbox" name="video"> Exibir vídeo público</label></fieldset></form><p class="av-micro">As opções acima atualizam sua prévia. O painel não recebe arquivos reais.</p><form class="av-demo-form" id="av-cover-picker"><fieldset><legend>Foto principal da vitrine</legend><p class="av-micro">Escolha uma das suas fotos públicas de exemplo para abrir o card. As fotos VIP e de verificação não entram na prévia.</p><div id="av-cover-options" class="av-cover-options"></div></fieldset><button type="submit" class="btn primary">Salvar foto principal</button><p class="av-status" id="av-cover-status" role="status"></p></form></section>'+
+ '<section class="av-surface av-section" id="minha-midia"><h2>Minhas fotos e vídeos</h2><form id="av-owner-gallery" class="av-demo-form"><fieldset><legend>Visibilidade da mídia de exemplo</legend><label class="av-check"><input type="checkbox" name="vip"> Incluir foto de exemplo na prévia VIP</label><label class="av-check"><input type="checkbox" name="video"> Exibir vídeo de exemplo na prévia</label></fieldset></form><div id="av-cover-picker"><p class="av-micro"><strong>Obrigatório:</strong> adicione pelo menos 2 fotos públicas do perfil e escolha uma delas como capa da vitrine. Use apenas fotos de teste, sem dados pessoais. As imagens ficam neste navegador e não são enviadas para um servidor.</p><label class="av-upload-field">Adicionar fotos públicas (JPG, PNG ou WebP, até 12 MB por arquivo)<input id="av-public-upload" type="file" accept="image/jpeg,image/png,image/webp" multiple></label><div class="av-upload-actions"><button id="av-upload-samples" type="button" class="btn outline">Usar duas fotos de exemplo</button></div><div id="av-cover-options" class="av-cover-options" role="group" aria-label="Escolher a foto de capa"></div><p class="av-status" id="av-cover-status" role="status"></p></div></section>'+
  '<section class="av-surface av-section" id="minhas-avaliacoes"><h2>Avaliações recebidas</h2>'+reviews(0,true)+'</section>'+
  '<section class="av-surface av-section" id="valores-servicos"><h2>Valores dos serviços</h2><p>Edite a tabela exibida no Modelo 01 para visitantes e assinantes. São valores de demonstração, separados dos planos de anúncio.</p><form id="av-rate-form" class="av-demo-form av-rate-form"><div class="av-rates-box">'+avRateLabels.map((label,i)=>'<label class="av-rate-edit"><span>'+label+' (R$)</span><input type="text" inputmode="decimal" autocomplete="off" required maxlength="12" name="valor'+i+'"></label>').join('')+'</div><button type="submit" class="btn primary">Salvar valores dos serviços</button><p class="av-micro" id="av-rate-status" role="status"></p></form>'+(internal?'<p class="av-micro"><a class="portfolio-link-static" href="./visitante.html?perfil=01#valores" target="_blank" rel="noopener">Conferir tabela no perfil público ↗</a></p>':'')+'</section>'+
  '<section class="av-surface av-section"><h2>Prévia da tabela pública</h2><div class="av-rates-box" id="av-owner-rates"></div></section></div>');
@@ -1185,16 +1257,16 @@ if(pid!==null){
   }catch{el('av-owner-status').textContent='Não foi possível salvar as descrições neste navegador.';}
  });
  function updateMedia(){
-  const {foto,vip,video}=g.elements;
-  el('av-owner-public-media').innerHTML=foto.checked?photos(0):'';
+  const {vip,video}=g.elements,data=readLocalPhotos();
+  el('av-owner-public-media').innerHTML=data.images.length?localGalleryMarkup(data):'<p class="av-micro">Adicione as fotos públicas para ver a prévia.</p>';
   el('av-owner-vip-media').hidden=!vip.checked;
   el('av-owner-vip-media').innerHTML=vip.checked?'<h3>Prévia da galeria VIP</h3>'+photos(0,true):'';
   el('av-owner-video').hidden=!video.checked;
   if(!video.checked)el('av-owner-video').querySelector('video').pause();
-  el('av-owner-media').textContent=[foto.checked?'2 fotos públicas':null,vip.checked?'1 foto VIP':null,video.checked?'1 vídeo público':null].filter(Boolean).join(' · ')||'Nenhuma mídia selecionada.';
+  el('av-owner-media').textContent=[data.images.length?data.images.length+(data.images.length===1?' foto pública':' fotos públicas'):null,vip.checked?'1 foto VIP':null,video.checked?'1 vídeo público':null].filter(Boolean).join(' · ')||'Nenhuma mídia selecionada.';
  }
- g.addEventListener('change',updateMedia);updateMedia();
- initCoverPicker();
+ g.addEventListener('change',updateMedia);
+ bindPublicPhotoUpload(updateMedia);
  editInfo();
 } else {
  root.remove();
