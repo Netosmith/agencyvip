@@ -234,6 +234,11 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-pulse-meter i{display:block;width:.86rem;height:.34rem;border-radius:3px;background:var(--line);overflow:hidden}
 .av-pulse-meter i::before{content:"";display:block;width:var(--av-fill);height:100%;background:var(--gold)}
 .av-pulse-empty{color:var(--muted)}
+
+.av-portrait-copy .av-profile-blurb{margin:.35rem 0;color:var(--gold);font-weight:650;line-height:1.45;overflow-wrap:anywhere}
+.av-portrait-copy .av-profile-bio,#av-owner-bio{margin:.25rem 0 .45rem;white-space:pre-line;overflow-wrap:anywhere}
+.av-portrait-copy .av-profile-demo-note{margin:.25rem 0 .55rem;color:var(--muted);font-size:.78rem}
+.av-profile-blurb[hidden],.av-profile-bio[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -764,13 +769,28 @@ function editInfo(){
 }
 
 const cardBlurbKey='agencyvip-card-blurb-v1';
-const cardBlurbMax=160;
+const profileCopyKey='agencyvip-profile-copy-v1';
+const cardBlurbMax=160,profileBioMax=500;
 const sampleCardBlurbs=['Gosto de uma boa conversa e de combinar os detalhes com calma.','Meu estilo é discreto, com uma conversa leve e sem pressa.','Atendimento tranquilo, com horários combinados com antecedência.','Prefiro conversar antes para alinhar os detalhes.','Valorizo a discrição e gosto de combinar tudo com clareza.','Meu jeito é direto e descontraído. Gosto de combinar tudo com antecedência.','Atendimento com horário combinado.'];
 function normalizeCardBlurb(value){return String(value??'').replace(/\s+/g,' ').trim().slice(0,cardBlurbMax);}
-function readCardBlurb(id){
- const fallback=sampleCardBlurbs[Number(id)-1]??'';
+const sampleProfileBios=['Prefiro combinar os detalhes com antecedência. Nesta ficha, você pode consultar a agenda, conhecer minhas preferências e ver as fotos públicas.','Prefiro um primeiro contato tranquilo, com tempo para combinar os detalhes com clareza.','Gosto de organização e de combinar os detalhes com antecedência. Consulte os horários na agenda da ficha.','Valorizo a pontualidade e a clareza no primeiro contato. Você pode ver meus horários abaixo.','Gosto de alinhar as expectativas antes de confirmar os detalhes. A agenda da ficha mostra meus horários.','Valorizo uma conversa clara e gosto de organizar meus horários com antecedência.','Este perfil de exemplo foi aprovado na simulação. Confira os detalhes na ficha.'];
+function normalizeProfileBio(value){return String(value??'').replace(/\r\n?/g,'\n').trim().slice(0,profileBioMax);}
+function readProfileCopy(id){
+ const fallback={blurb:sampleCardBlurbs[Number(id)-1]??'',bio:sampleProfileBios[Number(id)-1]??''};
  if(id!=='01')return fallback;
- try{const value=storage()?.getItem(cardBlurbKey);return value==null?fallback:normalizeCardBlurb(value);}catch{return fallback;}
+ try{
+  const s=storage(), value=JSON.parse(s?.getItem(profileCopyKey)??'null');
+  if(value&&typeof value.blurb==='string'&&typeof value.bio==='string')return {blurb:normalizeCardBlurb(value.blurb),bio:normalizeProfileBio(value.bio)};
+  const legacy=s?.getItem(cardBlurbKey);
+  return legacy==null?fallback:{...fallback,blurb:normalizeCardBlurb(legacy)};
+ }catch{return fallback;}
+}
+function readCardBlurb(id){return readProfileCopy(id).blurb;}
+function setProfileText(node,value){node.textContent=value;node.hidden=!value;}
+function bindPublicDescriptions(id){
+ const draw=()=>{const {blurb,bio}=readProfileCopy(id);setProfileText(el('av-profile-blurb'),blurb);setProfileText(el('av-profile-bio'),bio);};
+ draw();
+ if(id==='01')window.addEventListener('storage',e=>{if(e.key===null||e.key===profileCopyKey||e.key===cardBlurbKey)draw();});
 }
 function refreshCardBlurbs(){
  catalog.querySelectorAll('.portfolio-card').forEach(card=>{
@@ -790,7 +810,7 @@ function bindCatalog(){
   if(e.key===reviewKey||e.key===null)sync();
   else if(e.key===avRateKey)refreshCardPrices();
   else if(e.key===coverChoiceKey)assignCarousels();
-  else if(e.key===cardBlurbKey)refreshCardBlurbs();
+  else if(e.key===cardBlurbKey||e.key===profileCopyKey)refreshCardBlurbs();
   else if(e.key===adminKey)refreshCardPulse();
  });
 }
@@ -844,12 +864,13 @@ if(pid!==null){
  const locked='<section class="av-surface av-lock av-section"><h2>Conteúdo exclusivo de assinantes</h2><p>No modo visitante, fotos VIP e avaliações ficam indisponíveis.</p></section>';
  const vip='<div class="av-stack" id="av-subscriber-content"></div>';
  layout(sub?'Assinante':'Visitante',back,
-   '<header class="av-profile-head av-portrait"><div class="av-portrait-copy"><div class="eyebrow">Ficha Agency VIP · '+names[index]+'</div><h1>'+title+'</h1><p>Ficha ilustrativa para testar a navegação. Não representa uma pessoa ou oferta real.</p><div class="av-profile-meta">'+
+   '<header class="av-profile-head av-portrait"><div class="av-portrait-copy"><div class="eyebrow">Ficha Agency VIP · '+names[index]+'</div><h1>'+title+'</h1><p class="av-profile-blurb" id="av-profile-blurb" hidden></p><p class="av-profile-bio" id="av-profile-bio" hidden></p><p class="av-profile-demo-note">Perfil fictício de demonstração.</p><div class="av-profile-meta">'+
    (index%2===0?'<span class="av-verified-chip">✓ Perfil verificado · exemplo</span>':'<span class="av-chip">Verificação pendente · exemplo</span>')+'<span class="av-chip">'+demoLocation[pid].city+' · '+demoLocation[pid].state+'</span></div></div>'+cover[index]+'</header>'+
    '<nav class="av-profile-guide" aria-label="Nesta ficha"><a href="#horarios">Agenda</a><a href="#valores">Valores</a><a href="#av-details-info">Sobre o perfil</a><a href="#fotos-publicas">Galeria</a></nav>'+
    '<div class="av-route-grid av-portrait-layout"><div class="av-stack"><section class="av-surface av-section" id="av-details-info"><span class="av-kicker">Ficha do anúncio</span><h2>Sobre o perfil</h2><div class="av-detail-line" id="caracteristicas"><h3>Características</h3><ul class="av-info-chips"></ul><p hidden>Não informadas.</p></div><div class="av-detail-line" id="servicos"><h3>Serviços anunciados</h3><ul class="av-info-chips"></ul><p hidden>Não informados.</p></div></section>'+
    '<section class="av-surface av-section" id="fotos-publicas"><h2>Fotos públicas</h2>'+photos(index)+'</section><section class="av-surface av-section" id="videos"><h2>Vídeos públicos</h2>'+video()+'</section>'+(sub?vip:locked)+'</div>'+
    '<aside class="av-stack av-profile-aside"><section class="av-surface av-section" id="horarios"><span class="av-kicker">Disponibilidade</span><h2>Agenda de atendimento</h2><p class="av-agenda-state"><span id="av-hours-status" role="status"></span></p><details class="av-agenda-week"><summary>Ver horários da semana</summary><dl id="av-week-list" class="av-week-list"></dl><p class="av-micro">Horário de Brasília. A agenda não garante disponibilidade.</p></details></section><section class="av-surface av-section" id="contato"></section><section class="av-surface av-section" id="valores"><h2>Valores dos serviços</h2><div id="av-public-rates"></div><p class="av-micro">Valores ilustrativos. Não disponível para contratação nesta demonstração.</p></section></aside></div>');
+ bindPublicDescriptions(pid);
  attachRateList(pid,el('av-public-rates'));
  renderInfo(pid);
  if(sub){
@@ -880,10 +901,10 @@ if(pid!==null){
 } else if(mode==='anunciante'){
  document.title='Painel de anunciante | Agency VIP';
  layout('Anunciante','<a href="#meu-perfil">Meu perfil</a>',
- '<header class="av-route-head"><div class="eyebrow">Área de anunciantes</div><h1>Meu <em>anúncio</em></h1><p>Você está testando o painel do Modelo 01. A prévia do anúncio fica só nesta aba; os valores são salvos neste navegador. Não informe dados pessoais.</p><nav class="av-links" aria-label="Painel"><a href="#cadastro">Cadastro e verificação</a> · <a href="#meu-perfil">Perfil</a> · <a href="#detalhes-atendimento">Detalhes e horários</a> · <a href="#valores-servicos">Valores dos serviços</a> · <a href="#minha-midia">Fotos e vídeos</a> · <a href="#planos">Planos</a> · <a href="#minhas-avaliacoes">Avaliações</a> · <a href="#verificacao">Verificação</a></nav></header>'+
+ '<header class="av-route-head"><div class="eyebrow">Área de anunciantes</div><h1>Meu <em>anúncio</em></h1><p>Você está testando o painel do Modelo 01. As descrições e os valores são salvos neste navegador. Não informe dados pessoais.</p><nav class="av-links" aria-label="Painel"><a href="#cadastro">Cadastro e verificação</a> · <a href="#meu-perfil">Perfil</a> · <a href="#detalhes-atendimento">Detalhes e horários</a> · <a href="#valores-servicos">Valores dos serviços</a> · <a href="#minha-midia">Fotos e vídeos</a> · <a href="#planos">Planos</a> · <a href="#minhas-avaliacoes">Avaliações</a> · <a href="#verificacao">Verificação</a></nav></header>'+
  '<div class="av-route-grid"><section class="av-surface av-section av-registration" id="cadastro"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>O que fica privado?</h2><p>O rosto deve aparecer na foto de verificação, mas não precisa aparecer nas fotos públicas. A foto de verificação e o documento ficam fora da vitrine, reservados à equipe autorizada na versão real. O público só vê o selo após aprovação.</p></aside></div>'+
- '<section class="av-surface av-section av-info-editor" id="detalhes-atendimento"><h2>Características, serviços e horários</h2><p>Edite a ficha do Modelo 01. O contato é ocultado fora dos horários informados. Se o fim for anterior ao início, o turno termina no dia seguinte.</p><form id="av-info-form" class="av-demo-form"><div class="av-tools"><label>Características (uma por linha)<textarea name="caracteristicas" maxlength="630"></textarea></label><label>Serviços oferecidos (um por linha)<textarea name="servicos" maxlength="630"></textarea></label></div><h3>Horários da semana · Brasília</h3><div id="av-hours-editor"></div><button class="btn primary" type="submit">Salvar detalhes e horários</button><p id="av-info-status" class="av-status" role="status"></p></form></section><div class="av-dash-grid"><section class="av-surface av-section" id="meu-perfil"><h2>Meu perfil</h2><form id="av-owner-profile" class="av-demo-form"><label>Nome de exibição <input name="titulo" type="text" required maxlength="45" value="Modelo 01" autocomplete="off"></label><label>Apresentação <textarea name="descricao" maxlength="240">Perfil ilustrativo para testar o painel.</textarea></label><label>Frase da vitrine <textarea name="fraseVitrine" maxlength="160" rows="3" aria-describedby="av-blurb-help av-blurb-count" placeholder="Ex.: Gosto de uma boa conversa e de combinar os detalhes com calma."></textarea><span class="av-blurb-help"><small id="av-blurb-help">Opcional. Escreva uma apresentação, um diferencial ou uma promoção. Visível para visitantes e assinantes.</small><small id="av-blurb-count">0/160</small></span></label><button class="btn primary" type="submit">Salvar na demonstração</button></form><p id="av-owner-status" class="av-status" role="status"></p></section>'+
- '<section class="av-surface av-section" id="av-owner-preview"><h2>Prévia do meu anúncio</h2><h3 id="av-owner-name">Modelo 01</h3><p id="av-owner-bio">Perfil ilustrativo para testar o painel.</p><p class="av-micro">Frase da vitrine</p><p id="av-owner-blurb" class="av-card-blurb" hidden></p><p id="av-owner-media" class="av-micro"></p><div id="av-owner-public-media"></div><div id="av-owner-vip-media" hidden></div><div id="av-owner-video" hidden>'+video()+'</div></section>'+
+ '<section class="av-surface av-section av-info-editor" id="detalhes-atendimento"><h2>Características, serviços e horários</h2><p>Edite a ficha do Modelo 01. O contato é ocultado fora dos horários informados. Se o fim for anterior ao início, o turno termina no dia seguinte.</p><form id="av-info-form" class="av-demo-form"><div class="av-tools"><label>Características (uma por linha)<textarea name="caracteristicas" maxlength="630"></textarea></label><label>Serviços oferecidos (um por linha)<textarea name="servicos" maxlength="630"></textarea></label></div><h3>Horários da semana · Brasília</h3><div id="av-hours-editor"></div><button class="btn primary" type="submit">Salvar detalhes e horários</button><p id="av-info-status" class="av-status" role="status"></p></form></section><div class="av-dash-grid"><section class="av-surface av-section" id="meu-perfil"><h2>Meu perfil</h2><form id="av-owner-profile" class="av-demo-form"><label>Nome de exibição <input name="titulo" type="text" required maxlength="45" value="Modelo 01" autocomplete="off"></label><label>Descrição da prévia <textarea name="fraseVitrine" maxlength="160" rows="3" aria-describedby="av-blurb-help av-blurb-count" placeholder="Ex.: Gosto de uma boa conversa e de combinar os detalhes com calma."></textarea><span class="av-blurb-help"><small id="av-blurb-help">Opcional. Escreva uma apresentação, um diferencial ou uma promoção. Aparece no card e logo abaixo do nome no perfil.</small><small id="av-blurb-count">0/160</small></span></label><label>Descrição do perfil <textarea name="descricao" maxlength="500" rows="5" aria-describedby="av-bio-help av-bio-count" placeholder="Conte um pouco mais sobre seu perfil."></textarea><span class="av-blurb-help"><small id="av-bio-help">Opcional. Aparece só na ficha completa, abaixo da descrição curta.</small><small id="av-bio-count">0/500</small></span></label><button class="btn primary" type="submit">Salvar na demonstração</button></form><p id="av-owner-status" class="av-status" role="status"></p></section>'+
+ '<section class="av-surface av-section" id="av-owner-preview"><h2>Prévia do meu anúncio</h2><h3 id="av-owner-name">Modelo 01</h3><p class="av-micro">Descrição da prévia</p><p id="av-owner-blurb" class="av-card-blurb" hidden></p><p class="av-micro">Descrição do perfil</p><p id="av-owner-bio" hidden></p><p id="av-owner-media" class="av-micro"></p><div id="av-owner-public-media"></div><div id="av-owner-vip-media" hidden></div><div id="av-owner-video" hidden>'+video()+'</div></section>'+
  '<section class="av-surface av-section" id="minha-midia"><h2>Minhas fotos e vídeos</h2><form id="av-owner-gallery" class="av-demo-form"><fieldset><legend>Visibilidade da mídia de exemplo</legend><label class="av-check"><input type="checkbox" name="foto" checked> Exibir fotos públicas</label><label class="av-check"><input type="checkbox" name="vip"> Incluir foto na galeria VIP</label><label class="av-check"><input type="checkbox" name="video"> Exibir vídeo público</label></fieldset></form><p class="av-micro">As opções acima atualizam sua prévia. O painel não recebe arquivos reais.</p><form class="av-demo-form" id="av-cover-picker"><fieldset><legend>Foto principal da vitrine</legend><p class="av-micro">Escolha uma das suas fotos públicas de exemplo para abrir o card. As fotos VIP e de verificação não entram na prévia.</p><div id="av-cover-options" class="av-cover-options"></div></fieldset><button type="submit" class="btn primary">Salvar foto principal</button><p class="av-status" id="av-cover-status" role="status"></p></form></section>'+
  '<section class="av-surface av-section" id="minhas-avaliacoes"><h2>Avaliações recebidas</h2>'+reviews(0,true)+'</section>'+
  '<section class="av-surface av-section" id="valores-servicos"><h2>Valores dos serviços</h2><p>Edite a tabela exibida no Modelo 01 para visitantes e assinantes. São valores de demonstração, separados dos planos de anúncio.</p><form id="av-rate-form" class="av-demo-form av-rate-form"><div class="av-rates-box">'+avRateLabels.map((label,i)=>'<label class="av-rate-edit"><span>'+label+' (R$)</span><input type="text" inputmode="decimal" autocomplete="off" required maxlength="12" name="valor'+i+'"></label>').join('')+'</div><button type="submit" class="btn primary">Salvar valores dos serviços</button><p class="av-micro" id="av-rate-status" role="status"></p></form>'+(internal?'<p class="av-micro"><a class="portfolio-link-static" href="./visitante.html?perfil=01#valores" target="_blank" rel="noopener">Conferir tabela no perfil público ↗</a></p>':'')+'</section>'+
@@ -913,21 +934,26 @@ if(pid!==null){
  });
  window.addEventListener('storage',e=>{if(e.key===null||e.key===avRateKey){syncRates();setRateStatus('Tabela atualizada em outra aba.');}});
  syncRates();
- const f=el('av-owner-profile'),g=el('av-owner-gallery'),blurb=f.elements.fraseVitrine;
- const countBlurb=()=>{el('av-blurb-count').textContent=blurb.value.length+'/'+cardBlurbMax;};
- const paintOwnerBlurb=value=>{const line=el('av-owner-blurb');line.textContent=value;line.hidden=!value;};
- const loadOwnerBlurb=()=>{blurb.value=readCardBlurb('01');countBlurb();paintOwnerBlurb(blurb.value);};
- loadOwnerBlurb();
- blurb.addEventListener('input',()=>{countBlurb();paintOwnerBlurb(normalizeCardBlurb(blurb.value));});
+ const f=el('av-owner-profile'),g=el('av-owner-gallery'),blurb=f.elements.fraseVitrine,bio=f.elements.descricao;
+ const draft=()=>({blurb:normalizeCardBlurb(blurb.value),bio:normalizeProfileBio(bio.value)});
+ const paintCopy=()=>{
+  const value=draft();
+  el('av-blurb-count').textContent=blurb.value.length+'/'+cardBlurbMax;
+  el('av-bio-count').textContent=bio.value.length+'/'+profileBioMax;
+  setProfileText(el('av-owner-blurb'),value.blurb);setProfileText(el('av-owner-bio'),value.bio);
+ };
+ const savedCopy=readProfileCopy('01');blurb.value=savedCopy.blurb;bio.value=savedCopy.bio;paintCopy();
+ blurb.addEventListener('input',paintCopy);bio.addEventListener('input',paintCopy);
  f.addEventListener('submit',e=>{
   e.preventDefault();
   const title=f.elements.titulo.value.trim();if(!title){el('av-owner-status').textContent='Informe um nome de exemplo.';return;}
-  el('av-owner-name').textContent=title;el('av-owner-bio').textContent=f.elements.descricao.value.trim();const value=normalizeCardBlurb(blurb.value);
+  el('av-owner-name').textContent=title;
+  const value=draft();
   try{
-   const s=storage();if(!s)throw Error();s.setItem(cardBlurbKey,value);
-   blurb.value=value;countBlurb();paintOwnerBlurb(value);
-   el('av-owner-status').textContent=value?'Frase salva na vitrine desta demonstração, neste navegador.':'Frase removida da vitrine neste navegador.';
-  }catch{el('av-owner-status').textContent='Não foi possível salvar a frase neste navegador.';}
+   const s=storage();if(!s)throw Error();s.setItem(profileCopyKey,JSON.stringify(value));
+   blurb.value=value.blurb;bio.value=value.bio;paintCopy();
+   el('av-owner-status').textContent='Descrições salvas nesta demonstração, neste navegador.';
+  }catch{el('av-owner-status').textContent='Não foi possível salvar as descrições neste navegador.';}
  });
  function updateMedia(){
   const {foto,vip,video}=g.elements;
