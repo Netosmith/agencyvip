@@ -6,6 +6,8 @@
  const hash=new URLSearchParams(location.hash.slice(1));
  if(location.hash||location.search)history.replaceState(null,'',location.pathname);
  let invite=hash.get('type')==='invite'&&/^[A-Za-z0-9_-]{20,220}$/.test(hash.get('token_hash')??'')?hash.get('token_hash'):null;
+ // O modelo padrão do Supabase volta com sessão no fragmento, nunca na query.
+ let pendingSession=hash.get('type')==='invite'&&/^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$/.test(hash.get('access_token')??'')&&(hash.get('access_token')?.length??0)<4096?hash.get('access_token'):null;
  let token=null,busy=false;
  const say=message=>{get('status').textContent=message;};
  function show(id){for(const section of ['invite','setup','signin','signed'])get(section).hidden=section!==id;}
@@ -42,9 +44,16 @@
   finally{busy=false;button.disabled=false;}
  }
  get('accept').addEventListener('click',()=>action(get('accept'),async()=>{
-  if(!invite)return;
-  const data=await api('/auth/v1/verify',{data:{type:'invite',token_hash:invite}});
-  acceptSession(data);invite=null;show('setup');say('Convite aceito. Defina uma senha só para este teste.');
+  if(pendingSession){
+   token=pendingSession;
+   try{await api('/auth/v1/user',{method:'GET',authorized:true});}
+   catch(error){token=null;pendingSession=null;throw error;}
+   pendingSession=null;
+  }else{
+   if(!invite)return;
+   acceptSession(await api('/auth/v1/verify',{data:{type:'invite',token_hash:invite}}));invite=null;
+  }
+  show('setup');say('Convite aceito. Defina uma senha só para este teste.');
  },'O convite está inválido, expirou ou já foi usado. Solicite um novo convite.'));
  get('setup-form').addEventListener('submit',e=>{
   e.preventDefault();
@@ -70,6 +79,6 @@
   try{await api('/auth/v1/logout?scope=local',{authorized:true});}catch{}
   token=null;show('signin');say('Você saiu do ambiente de teste.');
  },'Não foi possível encerrar o acesso.'));
- if(invite)show('invite');
+ if(invite||pendingSession)show('invite');
  else if(hash.has('type')||hash.has('error'))say('Convite inválido ou expirado. Solicite um novo convite.');
 })();
