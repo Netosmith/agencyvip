@@ -12,7 +12,7 @@
  const kinds=Object.keys(labels), stages={staged:'Preparado para envio',pending:'Em análise',approved:'Aprovado',rejected:'Recusado'};
  const uuid='[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}';
  const validId=value=>typeof value==='string'&&new RegExp('^'+uuid+'$','i').test(value);
- let token=null,busy=false,advertiser=false,reviewer=false,actor=null,factor=null,ownsCase=false;
+ let token=null,busy=false,advertiser=false,reviewer=false,actor=null,factor=null,ownsCase=false,canEnroll=false,qrUrl=null;
  const objectUrls=new Set();
  const flag=(id,msg)=>{get(id).textContent=msg;};
  const say=message=>{get('status').textContent=message;};
@@ -40,6 +40,12 @@
   actor=user.id;
   reviewer=access?.reviewAdmin===true&&access?.role!=='advertiser';
   factor=!reviewer&&access?.role!=='advertiser'&&Array.isArray(user.factors)?user.factors.find(f=>f.factor_type==='totp'&&f.status==='verified'&&validId(f.id))?.id:null;
+  canEnroll=!reviewer&&!factor&&!access?.role&&user.app_metadata?.av_pilot_review_setup===true;
+  clearEnrollment();
+  get('mfa-pilot').hidden=!(factor||canEnroll);
+  get('mfa-form').hidden=!factor;
+  get('mfa-start').hidden=!canEnroll;
+  flag('mfa-help',canEnroll?'Configure um aplicativo autenticador antes de acessar a fila.':'Abra seu aplicativo autenticador e digite o código da conta.');
   const roles=[];
   if(access?.role==='advertiser')roles.push('Anunciante');
   if(access?.role==='subscriber')roles.push('Assinante'+(access.subscriber===true?' com acesso liberado':' sem assinatura ativa'));
@@ -49,7 +55,6 @@
   advertiser=access?.role==='advertiser';
   get('photo-pilot').hidden=!advertiser;
   get('review-pilot').hidden=!reviewer;
-  get('mfa-pilot').hidden=!factor;
   show('signed');
   if(advertiser){
    try{drawSample(get('photo-sample'),'FOTO FICTÍCIA');await refreshOwn();}
@@ -164,6 +169,32 @@
  }
 
 
+ function clearEnrollment(){
+  get('mfa-enrollment').hidden=true;
+  get('mfa-qr').removeAttribute('src');get('mfa-qr').hidden=true;
+  flag('mfa-secret','');
+  get('mfa-code').value='';
+  if(qrUrl){URL.revokeObjectURL(qrUrl);qrUrl=null;}
+ }
+ window.addEventListener('pagehide',clearEnrollment);
+ window.addEventListener('pageshow',e=>{if(e.persisted)location.reload();});
+ get('mfa-start').addEventListener('click',()=>action(get('mfa-start'),async()=>{
+  if(!canEnroll||!token||factor)return;
+  const response=await api('/auth/v1/factors',{authorized:true,data:{factor_type:'totp',issuer:'Agency VIP Teste'}});
+  if(!validId(response?.id)||!(/^[A-Z2-7]{16,128}$/.test(response?.totp?.secret??'')))throw Error('Configuração inválida');
+  clearEnrollment();
+  factor=response.id;
+  const qr=response.totp.qr_code;
+  if(typeof qr==='string'&&qr.length<250000&&qr.includes('<svg')&&qr.includes('</svg>')){
+   qrUrl=URL.createObjectURL(new Blob([qr],{type:'image/svg+xml'}));
+   get('mfa-qr').src=qrUrl;get('mfa-qr').hidden=false;
+  }
+  flag('mfa-secret',response.totp.secret);
+  get('mfa-start').hidden=true;
+  get('mfa-enrollment').hidden=false;
+  get('mfa-form').hidden=false;
+  say('Depois de cadastrar a conta no aplicativo, digite aqui o código de seis dígitos.');
+ },'Não foi possível iniciar a configuração. Tente entrar novamente.'));
  get('mfa-form').addEventListener('submit',e=>{
   e.preventDefault();
   const code=get('mfa-code').value.trim();
@@ -174,6 +205,7 @@
    const challenge=await api(route+'/challenge',{authorized:true,data:{}});
    if(!validId(challenge?.id))throw Error('Desafio inválido');
    acceptSession(await api(route+'/verify',{authorized:true,data:{challenge_id:challenge.id,code}}));
+   clearEnrollment();
    await showAccess();
    if(!reviewer)say('Código verificado. Esta conta não tem permissão para analisar itens.');
   },'Código não confirmado. Use o código atual do aplicativo autenticador.');
@@ -278,7 +310,8 @@
  });
  get('logout').addEventListener('click',()=>action(get('logout'),async()=>{
   try{await api('/auth/v1/logout?scope=local',{authorized:true});}catch{}
-  token=null;advertiser=false;reviewer=false;actor=null;factor=null;ownsCase=false;
+  token=null;advertiser=false;reviewer=false;actor=null;factor=null;ownsCase=false;canEnroll=false;
+  clearEnrollment();
   releasePreviews();
   for(const id of ['photo-pilot','mfa-pilot','review-pilot','send-test',...kinds.map(k=>'retry-'+k)])get(id).hidden=true;
   for(const kind of kinds)flag('item-'+kind,'Carregando…');
