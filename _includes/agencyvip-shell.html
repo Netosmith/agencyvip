@@ -603,13 +603,13 @@ function initCoverPicker(){
 
 
 const demoLocation={
- '01':{gender:'mulheres',state:'GO',city:'Rio Verde'},
- '02':{gender:'homens',state:'GO',city:'Goiânia'},
- '03':{gender:'trans',state:'SP',city:'São Paulo'},
- '04':{gender:'mulheres',state:'SP',city:'Campinas'},
- '05':{gender:'homens',state:'MG',city:'Uberlândia'},
- '06':{gender:'trans',state:'MG',city:'Belo Horizonte'},
- '07':{gender:'mulheres',state:'GO',city:'Jataí'}
+ '01':{gender:'mulheres',state:'GO',city:'Rio Verde',district:'Setor Central'},
+ '02':{gender:'homens',state:'GO',city:'Goiânia',district:'Setor Bueno'},
+ '03':{gender:'trans',state:'SP',city:'São Paulo',district:'Bela Vista'},
+ '04':{gender:'mulheres',state:'SP',city:'Campinas',district:'Cambuí'},
+ '05':{gender:'homens',state:'MG',city:'Uberlândia',district:'Santa Mônica'},
+ '06':{gender:'trans',state:'MG',city:'Belo Horizonte',district:'Savassi'},
+ '07':{gender:'mulheres',state:'GO',city:'Jataí',district:'Centro'}
 };
 const demoGender={mulheres:'Mulheres',homens:'Homens',trans:'Trans'};
 const demoStates={GO:'Goiás',MG:'Minas Gerais',SP:'São Paulo'};
@@ -643,7 +643,7 @@ function catalogFilters(){
    const data=demoLocation[id];if(!data)return null;
    if(!card.querySelector('.av-card-location')){
     const line=document.createElement('p');line.className='av-card-location';
-    line.textContent=data.city+' · '+data.state+' · '+demoGender[data.gender];
+    line.textContent=[data.city,data.district].filter(Boolean).join(' / ');
     card.querySelector('.portfolio-copy h3').after(line);
    }
    return {card,data};
