@@ -279,6 +279,17 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 @media(min-width:740px){.av-filter-extra{grid-template-columns:1.25fr 1fr 1fr}.av-filter-extra>.av-filter-error{grid-column:1/-1}}
 @media(max-width:575px){.av-catalog-first .av-filter-fields select{font-size:.8rem}}
 #av-subscriber-content[hidden],#av-subscriber-photos[hidden]{display:none}
+
+.av-attr-editor{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.65rem;margin-top:.7rem}
+.av-attr-editor fieldset{margin:0;padding:.65rem .75rem;min-width:0;border:1px solid var(--line);border-radius:.7rem;background:var(--paper)}
+.av-attr-editor legend{padding:0 .25rem;font-weight:700}
+.av-attr-editor .av-attr-fields,.av-attr-editor .av-service-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.38rem .6rem}
+.av-attr-fields label,.av-attr-extra{display:grid;min-width:0;gap:.17rem;font-size:.82rem}
+.av-attr-extra{margin:.65rem 0 0}
+.av-attr-fields select,.av-attr-fields input{min-width:0;width:100%;min-height:40px;border:1px solid var(--edge);border-radius:.45rem;background:var(--panel);color:var(--white);padding:.34rem;font:inherit}
+.av-service-options .av-check{align-items:center;font-size:.82rem;gap:.32rem}
+.av-attr-editor .av-micro{margin:.2rem 0 .45rem}
+@media(max-width:780px){.av-attr-editor{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -786,7 +797,7 @@ const sampleInfo={features:['Cabelo castanho','Altura: 1,68 m'],services:['Atend
 const mins=s=>typeof s==='string'&&/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s)?Number(s.slice(0,2))*60+Number(s.slice(3)):null;
 function normalizeInfo(raw){
  if(!raw||typeof raw!=='object')return sampleInfo;
- const clean=(val,fallback)=>Array.isArray(val)?val.filter(s=>typeof s==='string').map(s=>s.trim().slice(0,75)).filter(Boolean).slice(0,8):fallback;
+ const clean=(val,fallback)=>Array.isArray(val)?val.filter(s=>typeof s==='string').map(s=>s.trim().slice(0,75)).filter(Boolean).slice(0,18):fallback;
  const days=Array.isArray(raw.hours)&&raw.hours.length===7?raw.hours.map((d,i)=>typeof d?.on==='boolean'&&mins(d.start)!==null&&mins(d.end)!==null&&(!d.on||d.start!==d.end)?d:sampleInfo.hours[i]):sampleInfo.hours;
  return {features:clean(raw.features,sampleInfo.features),services:clean(raw.services,sampleInfo.services),hours:days};
 }
@@ -830,13 +841,51 @@ function renderInfo(id){
  sync();setInterval(tick,1000);document.addEventListener('visibilitychange',tick);
  if(id==='01')window.addEventListener('storage',e=>{if(e.key===hoursKey||e.key===null)sync();});
 }
+const featureFields=[
+ {name:'cabelo',label:'Cabelo',options:['Preto','Castanho','Loiro','Ruivo','Grisalho','Colorido','Raspado']},
+ {name:'olhos',label:'Olhos',options:['Castanhos','Pretos','Verdes','Azuis','Mel','Cinza']},
+ {name:'tatuagens',label:'Tatuagens',options:['Sim','Não']},
+ {name:'piercings',label:'Piercings',options:['Sim','Não']}
+];
+const serviceChoices=['Oral','Vaginal','Anal','Pernoite','Viagens','Festas','Mais de 2 homens','Mais de 2 mulheres','Atendimento por período'];
+const infoKey=value=>value.normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+function profileDetailControls(){
+ const fieldMarkup=featureFields.map(f=>'<label>'+f.label+'<select name="'+f.name+'"><option value="">Prefiro não informar</option>'+f.options.map(o=>'<option>'+o+'</option>').join('')+'</select></label>').join('');
+ const toggles=serviceChoices.map((s,i)=>'<label class="av-check"><input type="checkbox" name="servico'+i+'">'+s+'</label>').join('');
+ return '<div class="av-attr-editor"><fieldset><legend>Características</legend><p class="av-micro">Preencha apenas o que deseja mostrar no perfil.</p><div class="av-attr-fields">'+fieldMarkup+'<label>Altura (cm)<input name="altura" type="number" min="100" max="250" step="1" inputmode="numeric" placeholder="Ex.: 168"></label></div><label class="av-attr-extra">Outras características (opcional)<textarea name="caracteristicas" rows="2" maxlength="630" placeholder="Uma por linha"></textarea></label></fieldset><fieldset><legend>Serviços anunciados</legend><p class="av-micro">Marque as opções que deseja mostrar. Os preços ficam na tabela de valores.</p><div class="av-service-options">'+toggles+'</div><label class="av-attr-extra">Outros serviços (opcional)<textarea name="servicos" rows="2" maxlength="630" placeholder="Uma opção por linha"></textarea></label></fieldset></div>';
+}
+function splitStoredFeatures(list){
+ const chosen={},other=[];
+ list.forEach(entry=>{
+  const height=entry.match(/^altura\s*:\s*(\d+(?:[,.]\d+)?)\s*(cm|m)?$/i);
+  if(height){
+   const n=Number(height[1].replace(',','.')),cm=Math.round(n*(height[2]?.toLowerCase()==='m'?100:1));
+   if(cm>=100&&cm<=250&&!chosen.altura){chosen.altura=String(cm);return;}
+  }
+  for(const f of featureFields){
+   const key=infoKey(f.label),normalized=infoKey(entry);
+   if(chosen[f.name]||!(normalized.startsWith(key+':')||normalized.startsWith(key+' ')))continue;
+   const raw=entry.slice(f.label.length).replace(/^[:\s]+/,'');
+   const option=f.options.find(o=>infoKey(o)===infoKey(raw));
+   if(option){chosen[f.name]=option;return;}
+  }
+  other.push(entry);
+ });
+ return {chosen,other};
+}
 function editInfo(){
  const form=el('av-info-form'), fields=el('av-hours-editor'), status=el('av-info-status');
  const list=v=>v.split('\n').map(x=>x.trim()).filter(Boolean).slice(0,8);
+ el('av-detail-controls').innerHTML=profileDetailControls();
  function draw(){
   const d=readInfo('01');
-  form.elements.caracteristicas.value=d.features.join('\n');
-  form.elements.servicos.value=d.services.join('\n');
+  const {chosen,other}=splitStoredFeatures(d.features);
+  featureFields.forEach(f=>{form.elements[f.name].value=chosen[f.name]??'';});
+  form.elements.altura.value=chosen.altura??'';
+  form.elements.caracteristicas.value=other.join('\n');
+  const known=serviceChoices.map(infoKey),saved=d.services.map(infoKey);
+  serviceChoices.forEach((_,i)=>{form.elements['servico'+i].checked=saved.includes(known[i]);});
+  form.elements.servicos.value=d.services.filter(s=>!known.includes(infoKey(s))).join('\n');
   fields.innerHTML=d.hours.map((day,i)=>'<fieldset class="av-hours-row"><legend>'+week[i]+'</legend><label class="av-check"><input type="checkbox" name="dia'+i+'" '+(day.on?'checked':'')+'>Atende</label><label>Início <input type="time" name="inicio'+i+'" value="'+day.start+'" '+(day.on?'required':'disabled')+'></label><label>Fim <input type="time" name="fim'+i+'" value="'+day.end+'" '+(day.on?'required':'disabled')+'></label></fieldset>').join('');
   week.forEach((_,i)=>form.elements['dia'+i].addEventListener('change',e=>{
    for(const n of ['inicio','fim']){const x=form.elements[n+i];x.disabled=!e.target.checked;x.required=e.target.checked;}
@@ -847,7 +896,12 @@ function editInfo(){
   const hours=week.map((_,i)=>({on:form.elements['dia'+i].checked,start:form.elements['inicio'+i].value||sampleInfo.hours[i].start,end:form.elements['fim'+i].value||sampleInfo.hours[i].end}));
   const conflict=hours.findIndex(d=>d.on&&d.start===d.end);
   if(conflict>=0){status.textContent='Em '+week[conflict]+', o início e o fim precisam ser diferentes.';return;}
-  try{storage().setItem(hoursKey,JSON.stringify(normalizeInfo({features:list(form.elements.caracteristicas.value),services:list(form.elements.servicos.value),hours})));status.textContent='Detalhes e horários salvos neste navegador.';}
+  const features=featureFields.flatMap(f=>form.elements[f.name].value?[f.label+': '+form.elements[f.name].value]:[]);
+  if(form.elements.altura.value)features.push('Altura: '+form.elements.altura.value+' cm');
+  features.push(...list(form.elements.caracteristicas.value));
+  const services=serviceChoices.filter((_,i)=>form.elements['servico'+i].checked);
+  list(form.elements.servicos.value).forEach(s=>{if(!services.some(v=>infoKey(v)===infoKey(s)))services.push(s);});
+  try{storage().setItem(hoursKey,JSON.stringify(normalizeInfo({features,services,hours})));status.textContent='Detalhes e horários salvos neste navegador.';}
   catch{status.textContent='Não foi possível salvar neste navegador.';}
  });
  window.addEventListener('storage',e=>{if(e.key===hoursKey||e.key===null)draw();});draw();
@@ -1037,7 +1091,7 @@ if(pid!==null){
  layout('Anunciante','<a href="#meu-perfil">Meu perfil</a>',
  '<header class="av-route-head"><div class="eyebrow">Área de anunciantes</div><h1>Meu <em>anúncio</em></h1><p>Você está testando o painel do Modelo 01. As descrições e os valores são salvos neste navegador. Não informe dados pessoais.</p><nav class="av-links" aria-label="Painel"><a href="#cadastro">Cadastro e verificação</a> · <a href="#meu-perfil">Perfil</a> · <a href="#detalhes-atendimento">Detalhes e horários</a> · <a href="#valores-servicos">Valores dos serviços</a> · <a href="#minha-midia">Fotos e vídeos</a> · <a href="#planos">Planos</a> · <a href="#minhas-avaliacoes">Avaliações</a> · <a href="#verificacao">Verificação</a></nav></header>'+
  '<div class="av-route-grid"><section class="av-surface av-section av-registration" id="cadastro"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>O que fica privado?</h2><p>O rosto deve aparecer na foto de verificação, mas não precisa aparecer nas fotos públicas. A foto de verificação e o documento ficam fora da vitrine, reservados à equipe autorizada na versão real. O público só vê o selo após aprovação.</p></aside></div>'+
- '<section class="av-surface av-section av-info-editor" id="detalhes-atendimento"><h2>Características, serviços e horários</h2><p>Edite a ficha do Modelo 01. O contato é ocultado fora dos horários informados. Se o fim for anterior ao início, o turno termina no dia seguinte.</p><form id="av-info-form" class="av-demo-form"><div class="av-tools"><label>Características (uma por linha)<textarea name="caracteristicas" maxlength="630"></textarea></label><label>Serviços oferecidos (um por linha)<textarea name="servicos" maxlength="630"></textarea></label></div><h3>Horários da semana · Brasília</h3><div id="av-hours-editor"></div><button class="btn primary" type="submit">Salvar detalhes e horários</button><p id="av-info-status" class="av-status" role="status"></p></form></section><div class="av-dash-grid"><section class="av-surface av-section" id="meu-perfil"><h2>Meu perfil</h2><form id="av-owner-profile" class="av-demo-form"><label>Nome de exibição <input name="titulo" type="text" required maxlength="45" value="Modelo 01" autocomplete="off"></label><label>Descrição da prévia <textarea name="fraseVitrine" maxlength="160" rows="3" aria-describedby="av-blurb-help av-blurb-count" placeholder="Ex.: Gosto de uma boa conversa e de combinar os detalhes com calma."></textarea><span class="av-blurb-help"><small id="av-blurb-help">Opcional. Escreva uma apresentação, um diferencial ou uma promoção. Aparece no card e logo abaixo do nome no perfil.</small><small id="av-blurb-count">0/160</small></span></label><label>Descrição do perfil <textarea name="descricao" maxlength="500" rows="5" aria-describedby="av-bio-help av-bio-count" placeholder="Conte um pouco mais sobre seu perfil."></textarea><span class="av-blurb-help"><small id="av-bio-help">Opcional. Aparece só na ficha completa, abaixo da descrição curta.</small><small id="av-bio-count">0/500</small></span></label><button class="btn primary" type="submit">Salvar na demonstração</button></form><p id="av-owner-status" class="av-status" role="status"></p></section>'+
+ '<section class="av-surface av-section av-info-editor" id="detalhes-atendimento"><h2>Características, serviços e horários</h2><p>Edite a ficha do Modelo 01. O contato é ocultado fora dos horários informados. Se o fim for anterior ao início, o turno termina no dia seguinte.</p><form id="av-info-form" class="av-demo-form"><div id="av-detail-controls"></div><h3>Horários da semana · Brasília</h3><div id="av-hours-editor"></div><button class="btn primary" type="submit">Salvar detalhes e horários</button><p id="av-info-status" class="av-status" role="status"></p></form></section><div class="av-dash-grid"><section class="av-surface av-section" id="meu-perfil"><h2>Meu perfil</h2><form id="av-owner-profile" class="av-demo-form"><label>Nome de exibição <input name="titulo" type="text" required maxlength="45" value="Modelo 01" autocomplete="off"></label><label>Descrição da prévia <textarea name="fraseVitrine" maxlength="160" rows="3" aria-describedby="av-blurb-help av-blurb-count" placeholder="Ex.: Gosto de uma boa conversa e de combinar os detalhes com calma."></textarea><span class="av-blurb-help"><small id="av-blurb-help">Opcional. Escreva uma apresentação, um diferencial ou uma promoção. Aparece no card e logo abaixo do nome no perfil.</small><small id="av-blurb-count">0/160</small></span></label><label>Descrição do perfil <textarea name="descricao" maxlength="500" rows="5" aria-describedby="av-bio-help av-bio-count" placeholder="Conte um pouco mais sobre seu perfil."></textarea><span class="av-blurb-help"><small id="av-bio-help">Opcional. Aparece só na ficha completa, abaixo da descrição curta.</small><small id="av-bio-count">0/500</small></span></label><button class="btn primary" type="submit">Salvar na demonstração</button></form><p id="av-owner-status" class="av-status" role="status"></p></section>'+
  '<section class="av-surface av-section" id="av-owner-preview"><h2>Prévia do meu anúncio</h2><h3 id="av-owner-name">Modelo 01</h3><p class="av-micro">Descrição da prévia</p><p id="av-owner-blurb" class="av-card-blurb" hidden></p><p class="av-micro">Descrição do perfil</p><p id="av-owner-bio" hidden></p><p id="av-owner-media" class="av-micro"></p><div id="av-owner-public-media"></div><div id="av-owner-vip-media" hidden></div><div id="av-owner-video" hidden>'+video()+'</div></section>'+
  '<section class="av-surface av-section" id="minha-midia"><h2>Minhas fotos e vídeos</h2><form id="av-owner-gallery" class="av-demo-form"><fieldset><legend>Visibilidade da mídia de exemplo</legend><label class="av-check"><input type="checkbox" name="foto" checked> Exibir fotos públicas</label><label class="av-check"><input type="checkbox" name="vip"> Incluir foto na galeria VIP</label><label class="av-check"><input type="checkbox" name="video"> Exibir vídeo público</label></fieldset></form><p class="av-micro">As opções acima atualizam sua prévia. O painel não recebe arquivos reais.</p><form class="av-demo-form" id="av-cover-picker"><fieldset><legend>Foto principal da vitrine</legend><p class="av-micro">Escolha uma das suas fotos públicas de exemplo para abrir o card. As fotos VIP e de verificação não entram na prévia.</p><div id="av-cover-options" class="av-cover-options"></div></fieldset><button type="submit" class="btn primary">Salvar foto principal</button><p class="av-status" id="av-cover-status" role="status"></p></form></section>'+
  '<section class="av-surface av-section" id="minhas-avaliacoes"><h2>Avaliações recebidas</h2>'+reviews(0,true)+'</section>'+
