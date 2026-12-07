@@ -324,6 +324,13 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-review-material-head{display:flex;align-items:baseline;justify-content:space-between;gap:.35rem;flex-wrap:wrap}
 .av-review-material-head h3{font:700 .95rem/1.3 system-ui,sans-serif;margin:0}.av-review-material-head .av-review-badge{margin:0}
 .av-review-material .av-item-reason{overflow-wrap:anywhere;margin:.3rem 0}
+
+.av-verify-file{display:grid;gap:.25rem;margin:.42rem 0;font-size:.82rem;font-weight:650}
+.av-verify-file input{width:100%;min-width:0;padding:.25rem;background:var(--panel);color:var(--white);border:1px solid var(--line);border-radius:.5rem;font:inherit}
+.av-verify-file input::file-selector-button{margin-inline-end:.45rem;padding:.35rem .56rem;background:var(--paper);color:var(--gold);border:1px solid var(--edge);border-radius:.35rem;cursor:pointer}
+.av-verify-attachment{margin:.38rem 0;font-size:.8rem;overflow-wrap:anywhere}
+.av-verify-attachment a{color:var(--gold);text-decoration:underline}
+.av-verify-attachment img,.av-verify-attachment video{display:block;max-width:100%;max-height:210px;border-radius:.4rem;margin-top:.28rem}
 </style>
 </head>
 <body>
@@ -1166,10 +1173,83 @@ function refreshMockCard(){
  card.innerHTML=cover[6]+'<div class="portfolio-copy"><h3>Perfil de teste</h3><p>Cadastro aprovado na simulação</p><div class="portfolio-foot"><span class="av-verified-chip">✓ Verificado · exemplo</span><a class="portfolio-link" href="'+link('07',sub)+'" target="_blank" rel="noopener noreferrer" aria-label="Abrir perfil de teste em nova aba">Ver perfil <svg><use href="#arrow"/></svg></a></div></div>';
  grid.append(card);
 }
+const verifyFileTypes={photo:['image/jpeg','image/png','image/webp'],document:['image/jpeg','image/png','image/webp','application/pdf'],video:['video/mp4','video/webm']};
+const verifyFormatHint={photo:'JPG, PNG ou WebP · até 10 MB',document:'JPG, PNG, WebP ou PDF · até 10 MB',video:'MP4 ou WebM · até 20 MB e 10 segundos'};
+const verifyFilesChanged='agencyvip-demo-verify-files-event-v1';
+let verifyDbPromise;
+function openVerifyDb(){
+ if(!verifyDbPromise)verifyDbPromise=new Promise((resolve,reject)=>{
+  const req=indexedDB.open('agencyvip-demo-verification-files',1);
+  req.onupgradeneeded=()=>req.result.createObjectStore('files');
+  req.onsuccess=()=>resolve(req.result);req.onerror=()=>reject(req.error);req.onblocked=()=>reject(Error('Banco local indisponível.'));
+ }).catch(err=>{verifyDbPromise=null;throw err;});
+ return verifyDbPromise;
+}
+async function withVerifyFiles(write,operation){
+ const db=await openVerifyDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('files',write?'readwrite':'readonly'),s=tx.objectStore('files');
+  let op;
+  try{op=operation(s);}catch(e){reject(e);return;}
+  tx.oncomplete=()=>resolve(op?.result);
+  tx.onerror=tx.onabort=()=>reject(tx.error||Error('Não foi possível acessar o arquivo local.'));
+ });
+}
+async function verifyVideoDuration(file){
+ const v=document.createElement('video'),url=URL.createObjectURL(file);
+ try{
+  return await new Promise((resolve,reject)=>{
+   const timer=setTimeout(()=>reject(Error('Não consegui ler o vídeo.')),7000);
+   v.onloadedmetadata=()=>{clearTimeout(timer);resolve(v.duration);};
+   v.onerror=()=>{clearTimeout(timer);reject(Error('Não consegui ler o vídeo.'))};
+   v.preload='metadata';v.src=url;
+  });
+ }finally{v.onloadedmetadata=v.onerror=null;v.removeAttribute('src');URL.revokeObjectURL(url);}
+}
+async function validateVerifyFile(item,file){
+ const message=item.label+': selecione um arquivo no formato indicado.';
+ if(!file||!verifyFileTypes[item.id].includes(file.type)||!file.size)throw Error(message);
+ const limit=item.id==='video'?20:10;
+ if(file.size>limit*1024*1024)throw Error(item.label+': o limite é '+limit+' MB.');
+ if(item.id==='video'){
+  let duration;try{duration=await verifyVideoDuration(file);}catch{throw Error('Vídeo de verificação: não consegui abrir o arquivo.');}
+  if(!Number.isFinite(duration)||duration<=0||duration>10)throw Error('Vídeo de verificação: escolha um vídeo de até 10 segundos.');
+ }else if(file.type==='application/pdf'){
+  if(await file.slice(0,5).text()!=='%PDF-')throw Error('Documento: o arquivo não é um PDF válido.');
+ }else{
+  let bitmap;
+  try{bitmap=await createImageBitmap(file);}catch{throw Error(item.label+': a imagem não pôde ser aberta.');}
+  finally{bitmap?.close();}
+ }
+ return {blob:file.slice(0,file.size,file.type),name:file.name.slice(0,160)};
+}
 function bindReview(container,isDesk){
  const safe=value=>String(value).replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const statusClass={missing:'draft',pending:'pending',approved:'approved',rejected:'changes'};
+ const fileUrls=[];let drawStamp=0,busy=false;
+ const fileField=(item,form)=>'<label class="av-verify-file">Anexar '+item.label.toLocaleLowerCase('pt-BR')+'<input type="file" name="'+item.id+'" accept="'+verifyFileTypes[item.id].join(',')+'" '+(form?'form="'+form+'" ':'')+'required><small>'+verifyFormatHint[item.id]+'</small></label>';
+ async function paintAttachments(stamp){
+  for(const node of container.querySelectorAll('[data-verify-attachment]')){
+   const key=node.dataset.verifyAttachment;
+   const stored=await withVerifyFiles(false,s=>s.get(key)).catch(()=>null);
+   if(stamp!==drawStamp)return;
+   const data=stored?.blob;
+   if(!(data instanceof Blob)){node.textContent='Nenhum arquivo local disponível para este item.';continue;}
+   if(!verifyFileTypes[key]?.includes(data.type))continue;
+   node.textContent='Arquivo: '+String(stored.name??'Anexo');
+   if(!isDesk)continue;
+   const url=URL.createObjectURL(data);fileUrls.push(url);
+   if(data.type.startsWith('image/')){
+    const img=document.createElement('img');img.src=url;img.alt='Anexo de verificação de teste';node.append(img);
+   }else if(data.type.startsWith('video/')){
+    const video=document.createElement('video');video.src=url;video.controls=true;video.playsInline=true;video.preload='metadata';node.append(video);
+   }else{
+    const link=document.createElement('a');link.href=url;link.download='documento-de-teste.pdf';link.textContent='Baixar PDF local';node.append(document.createElement('br'),link);
+   }
+  }
+ }
  function render(message=''){
+  const stamp=++drawStamp;fileUrls.splice(0).forEach(u=>URL.revokeObjectURL(u));
   const record=readReview(storage()),phase=reviewPhase(record);
   const heading=isDesk?'Fila de avaliação':'Cadastro e verificação';
   const hint=isDesk
@@ -1179,27 +1259,45 @@ function bindReview(container,isDesk){
    const current=record[item.id], status=current.status;
    const reason=status==='rejected'?'<p class="av-item-reason"><strong>Motivo:</strong> '+safe(current.reason||'Não informado.')+'</p>':'';
    const adminAction=isDesk&&status==='pending'?'<form class="av-demo-form" data-verification-id="'+item.id+'"><label>Motivo da recusa (obrigatório ao recusar)<textarea name="reason" maxlength="300" rows="2"></textarea></label><div class="av-review-actions"><button class="btn primary" type="submit" data-verify="approve" aria-label="Aprovar '+item.label+'">Aprovar</button><button class="btn outline" type="submit" data-verify="reject" aria-label="Recusar '+item.label+'">Recusar</button></div></form>':'';
-   const resend=!isDesk&&status==='rejected'?'<form class="av-demo-form" data-verification-id="'+item.id+'"><label class="av-check"><input type="checkbox" required> Simular substituição do material</label><button class="btn outline" type="submit" data-verify="resend" aria-label="Reenviar '+item.label+'">Reenviar este item</button></form>':'';
-   return '<article class="av-review-material"><div class="av-review-material-head"><h3>'+item.label+'</h3><span class="av-review-badge av-review-'+statusClass[status]+'">'+itemLabels[status]+'</span></div><p class="av-micro">'+item.what+'</p>'+reason+adminAction+resend+'</article>';
+   const resend=!isDesk&&status==='rejected'?'<form class="av-demo-form" data-verification-id="'+item.id+'">'+fileField(item)+'<button class="btn outline" type="submit" data-verify="resend" aria-label="Reenviar '+item.label+'">Reenviar este item</button></form>':'';
+   return '<article class="av-review-material"><div class="av-review-material-head"><h3>'+item.label+'</h3><span class="av-review-badge av-review-'+statusClass[status]+'">'+itemLabels[status]+'</span></div><p class="av-micro">'+item.what+'</p>'+(!isDesk&&phase==='draft'?fileField(item,'av-first-verification-form'):'')+(status!=='missing'&&phase!=='approved'?'<div class="av-verify-attachment" data-verify-attachment="'+item.id+'"></div>':'')+reason+adminAction+resend+'</article>';
   }).join('');
-  const initial=!isDesk&&phase==='draft'?'<form class="av-demo-form av-review-first-send"><fieldset class="av-review-field"><legend>Simular o envio dos três materiais</legend>'+verificationItems.map(item=>'<label class="av-check"><input type="checkbox" name="'+item.id+'" required> '+item.label+'</label>').join('')+'</fieldset><button class="btn primary" type="submit" data-verify="send">Enviar para avaliação</button></form>':'';
+  const initial=!isDesk&&phase==='draft'?'<form class="av-demo-form av-review-first-send" id="av-first-verification-form"><button class="btn primary" type="submit" data-verify="send">Enviar para avaliação</button></form>':'';
   const done=phase==='approved'?'<p>Os três materiais foram aprovados. Os arquivos de verificação não aparecem na ficha pública.</p>'+(!isDesk?'<form><button type="submit" data-verify="reset" class="btn outline">Reiniciar simulação</button></form>':''):'';
   const empty=isDesk&&phase==='draft'?'<p>Nenhum material enviado para avaliação.</p>':'';
-  container.innerHTML='<h2>'+heading+'</h2>'+badge(phase)+hint+empty+'<div class="av-review-material-list">'+list+'</div>'+initial+done+'<p class="av-micro">Demonstração: não envie foto, documento nem vídeo de verificação reais.</p><p class="av-review-status" role="status" tabindex="-1"></p>';
+  container.innerHTML='<h2>'+heading+'</h2>'+badge(phase)+hint+empty+'<div class="av-review-material-list">'+list+'</div>'+initial+done+'<p class="av-micro">Demonstração: selecione apenas arquivos fictícios de teste. Eles ficam neste navegador, não são enviados a um servidor e não aparecem no anúncio.</p><p class="av-review-status" role="status" tabindex="-1"></p>';
+  paintAttachments(stamp);
   if(message){const status=container.querySelector('.av-review-status');status.textContent=message;status.focus();}
  }
- container.addEventListener('submit',e=>{
+ container.addEventListener('submit',async e=>{
   e.preventDefault();
   const action=e.submitter?.dataset.verify,id=e.target.dataset.verificationId;
-  if(!action||(isDesk?!['approve','reject'].includes(action):!['send','resend','reset'].includes(action)))return;
+  if(busy||!action||(isDesk?!['approve','reject'].includes(action):!['send','resend','reset'].includes(action)))return;
   const status=container.querySelector('.av-review-status'),reason=e.target.elements.namedItem('reason')?.value??'';
   if(action==='reject'&&!reason.trim()){status.textContent='Informe o motivo para a anunciante corrigir o item.';e.target.elements.namedItem('reason').focus();return;}
-  const sent=verificationItems.filter(item=>e.target.elements.namedItem(item.id)?.checked).map(item=>item.id);
+  const form=e.target,items=action==='send'?verificationItems:action==='resend'?verificationItems.filter(item=>item.id===id):[];
+  let sent=[];
+  if(items.length){
+   busy=true;
+   const inputs=items.map(item=>form.elements.namedItem(item.id));
+   const files=inputs.map(input=>input?.files?.[0]);
+   inputs.forEach(input=>{if(input)input.disabled=true;});
+   e.submitter.disabled=true;status.textContent='Conferindo os arquivos de teste…';
+   try{
+    const validated=await Promise.all(items.map((item,i)=>validateVerifyFile(item,files[i])));
+    if(!nextReview(readReview(storage()),action,id,reason,items.map(item=>item.id)))throw Error('A situação mudou. Abra novamente e tente outra vez.');
+    await withVerifyFiles(true,s=>items.forEach((item,i)=>s.put(validated[i],item.id)));
+    sent=items.map(item=>item.id);
+   }catch(error){status.textContent=error instanceof Error?error.message:'O navegador não conseguiu guardar os arquivos de teste.';return;}
+   finally{busy=false;inputs.forEach(input=>{if(input)input.disabled=false;});e.submitter.disabled=false;}
+  }
   if(!reviewChange(action,id,reason,sent)){status.textContent='Não foi possível salvar esta alteração no navegador.';return;}
+  if(getReview()==='approved'||action==='reset')withVerifyFiles(true,s=>s.clear()).catch(()=>{});
+  try{storage()?.setItem(verifyFilesChanged,String(Date.now()));}catch{}
   render({send:'Materiais enviados para avaliação.',resend:'Item reenviado. Os demais materiais mantiveram seus estados.',approve:getReview()==='approved'?'Os três itens foram aprovados. Verificação concluída.':'Item aprovado.',reject:'Item recusado. O motivo aparece para a anunciante.',reset:'Simulação reiniciada.'}[action]);
   container.dispatchEvent(new Event('av-review-changed'));
  });
- window.addEventListener('storage',e=>{if(e.key===reviewKey||e.key===legacyReviewKey||e.key===null)render();});
+ window.addEventListener('storage',e=>{if(e.key===reviewKey||e.key===legacyReviewKey||e.key===verifyFilesChanged||e.key===null)render();});
  render();
 }
 
