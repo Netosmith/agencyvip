@@ -228,6 +228,12 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .portfolio-copy .av-card-blurb{margin:.36rem 0 .56rem;color:var(--muted);line-height:1.45;overflow-wrap:anywhere}
 .av-card-blurb[hidden]{display:none!important}
 .av-blurb-help{display:flex;justify-content:space-between;gap:.45rem 1rem;flex-wrap:wrap;font-weight:400}
+
+.av-pulse{display:flex;align-items:center;gap:.32rem .58rem;flex-wrap:wrap;margin:.55rem 0;color:var(--muted);font-size:.83rem;line-height:1.45}
+.av-pulse strong{color:var(--gold);font-weight:750}.av-pulse-meter{display:inline-flex;gap:.22rem}
+.av-pulse-meter i{display:block;width:.86rem;height:.34rem;border-radius:3px;background:var(--line);overflow:hidden}
+.av-pulse-meter i::before{content:"";display:block;width:var(--av-fill);height:100%;background:var(--gold)}
+.av-pulse-empty{color:var(--muted)}
 </style>
 </head>
 <body>
@@ -452,11 +458,30 @@ function applyPlanPrices(){
  window.avRefreshPlanPricing?.(packages,flex);
 }
 
-const baseReviews=(index,own=false)=>'<p class="av-price" aria-label="Nota de exemplo: '+(index%3===1?'4,5':'5')+' de 5">'+(index%3===1?'4,5':'5,0')+' / 5</p><p class="av-micro">'+(own?'Recebidas no seu anúncio de exemplo. ':'')+'Avaliações fictícias, só para mostrar a interface.</p><ul class="av-reviews"><li>“O perfil estava bem organizado.”</li><li>“As informações estavam claras.”</li></ul>';
-function reviews(index,own=false){
- if(index!==0)return baseReviews(index,own);
- const rows=exampleReviews.map((r,i)=>({r,hidden:readAdmin().hiddenReviews[i]})).filter(x=>own||!x.hidden);
- return (rows.length?'<p class="av-micro">Avaliações fictícias da demonstração.</p><ul class="av-reviews">'+rows.map(({r,hidden})=>'<li>“'+r+'”'+(hidden?' <small>Oculta na vitrine</small>':'')+'</li>').join('')+'</ul>':'<p>Nenhuma avaliação publicada.</p>');
+const demoReviewScores=[[5,4],[4,4],[5,5],[4,3],[5,4],[4,5],[]];
+const pulseNumber=new Intl.NumberFormat('pt-BR',{minimumFractionDigits:1,maximumFractionDigits:1});
+function reviewRows(index,own=false,prefs=readAdmin()){
+ return (demoReviewScores[index]??[]).map((score,i)=>({score,r:exampleReviews[i],hidden:index===0&&prefs.hiddenReviews[i]})).filter(row=>own||!row.hidden);
+}
+function pulseMarkup(rows){
+ if(!rows.length)return '<p class="av-pulse av-pulse-empty"><strong>Pulso VIP</strong><span>Sem avaliações ainda</span></p>';
+ const mean=rows.reduce((total,row)=>total+row.score,0)/rows.length;
+ const meter=Array.from({length:5},(_,i)=>'<i style="--av-fill:'+Math.max(0,Math.min(100,(mean-i)*100))+'%"></i>').join('');
+ return '<p class="av-pulse"><strong>Pulso VIP</strong><span class="av-pulse-meter" aria-hidden="true">'+meter+'</span><span>'+pulseNumber.format(mean)+' / 5 · '+rows.length+(rows.length===1?' avaliação':' avaliações')+'</span></p>';
+}
+function reviews(index,own=false,prefs=readAdmin()){
+ const rows=reviewRows(index,own,prefs);
+ return (own?'':pulseMarkup(rows))+(rows.length?'<p class="av-micro">Avaliações fictícias da demonstração.</p><ul class="av-reviews">'+rows.map(({r,hidden})=>'<li>“'+r+'”'+(hidden?' <small>Oculta na vitrine</small>':'')+'</li>').join('')+'</ul>':(own?'<p>Nenhuma avaliação publicada.</p>':''));
+}
+function refreshCardPulse(){
+ if(!sub)return;
+ const prefs=readAdmin();
+ catalog.querySelectorAll('.portfolio-card').forEach(card=>{
+  card.querySelector('.av-pulse')?.remove();
+  if(!prefs.vipReviews)return;
+  const id=card.querySelector('.portfolio-link')?.getAttribute('href')?.match(/[?&]perfil=(0[1-7])(?:&|$)/)?.[1];
+  if(id)card.querySelector('.portfolio-foot')?.insertAdjacentHTML('beforebegin',pulseMarkup(reviewRows(Number(id)-1,false,prefs)));
+ });
 }
 function layout(label,back,body,extra=''){
   el('site').innerHTML='<div class="av-routebar"><div class="wrap"><a class="brand" href="'+roleHome+'" aria-label="Agency VIP, início deste ambiente"><img class="av-brand-mark" src="./agencyvip-logo.svg#monograma" alt="" width="43" height="32" decoding="async"><span class="wordmark">AGENCY <b>VIP</b></span></a><span class="av-role-label">'+label+' · DEMONSTRAÇÃO 18+</span>'+back+'<div class="av-theme-picker" role="group" aria-label="Tema da página"><button type="button" data-av-theme="light" aria-pressed="true" aria-label="Tema claro">Claro</button><button type="button" data-av-theme="dark" aria-pressed="false" aria-label="Tema escuro">Escuro</button></div></div></div>';
@@ -759,13 +784,14 @@ function refreshCardBlurbs(){
 }
 function bindCatalog(){
  const refreshFilters=catalogFilters();
- const sync=()=>{refreshMockCard();refreshCardPrices();assignCarousels();refreshFilters();refreshCardBlurbs();};
+ const sync=()=>{refreshMockCard();refreshCardPrices();assignCarousels();refreshFilters();refreshCardBlurbs();refreshCardPulse();};
  sync();
  window.addEventListener('storage',e=>{
   if(e.key===reviewKey||e.key===null)sync();
   else if(e.key===avRateKey)refreshCardPrices();
   else if(e.key===coverChoiceKey)assignCarousels();
   else if(e.key===cardBlurbKey)refreshCardBlurbs();
+  else if(e.key===adminKey)refreshCardPulse();
  });
 }
 function refreshMockCard(){
@@ -827,7 +853,7 @@ if(pid!==null){
  attachRateList(pid,el('av-public-rates'));
  renderInfo(pid);
  if(sub){
-  const sync=()=>{const prefs=readAdmin();el('av-subscriber-content').innerHTML=(prefs.vipPhotos?'<section class="av-surface av-section" id="fotos-vip"><h2>Fotos VIP</h2><p>Galeria ilustrativa exibida na visão de assinante.</p>'+photos(index,true)+'</section>':'')+(prefs.vipReviews?'<section class="av-surface av-section" id="avaliacoes"><h2>Avaliações</h2>'+reviews(index)+'</section>':'')+(!prefs.vipPhotos&&!prefs.vipReviews?'<section class="av-surface av-section"><h2>Conteúdo VIP indisponível</h2></section>':'');};
+  const sync=()=>{const prefs=readAdmin();el('av-subscriber-content').innerHTML=(prefs.vipPhotos?'<section class="av-surface av-section" id="fotos-vip"><h2>Fotos VIP</h2><p>Galeria ilustrativa exibida na visão de assinante.</p>'+photos(index,true)+'</section>':'')+(prefs.vipReviews?'<section class="av-surface av-section" id="avaliacoes"><h2>Avaliações</h2>'+reviews(index,false,prefs)+'</section>':'')+(!prefs.vipPhotos&&!prefs.vipReviews?'<section class="av-surface av-section"><h2>Conteúdo VIP indisponível</h2></section>':'');};
   sync();window.addEventListener('storage',e=>{if(e.key===adminKey||e.key===null)sync();});
  }
 } else if(sub) {
