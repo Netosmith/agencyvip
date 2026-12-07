@@ -972,14 +972,16 @@ function adminSubscriberPane(){
  '<div id="av-admin-subscriber-fees"></div><p id="av-subscriber-admin-notice" class="av-status" role="status"></p><section class="av-surface av-section av-gold-vip" id="admin-vip-ouro"><h2>VIP Ouro por perfil</h2><p>Adicional opcional à assinatura geral. Esta é a divisão prevista de cada mensalidade, não um registro de pagamentos.</p>'+goldVipRevenue()+'</section></section>';
 }
 function bindAdminArea(){
- const ads=el('admin-anunciantes-painel'),subs=el('admin-assinantes');
+ const ads=el('admin-anunciantes-painel'),subs=el('admin-assinantes'),cad=el('admin-cadastros');
  const tabs=el('av-admin-area-switch').querySelectorAll('a');
  function sync(){
   const showSubscribers=['#admin-assinantes','#admin-taxa-assinante','#av-admin-users-title','#admin-vip-ouro'].includes(location.hash);
-  ads.hidden=showSubscribers;
+  const showCadastros=['#admin-cadastros','#admin-cadastros-lista'].includes(location.hash);
+  ads.hidden=showSubscribers||showCadastros;
   subs.hidden=!showSubscribers;
+  cad.hidden=!showCadastros;
   tabs.forEach((tab,index)=>{
-   if(index===Number(showSubscribers))tab.setAttribute('aria-current','page');
+   if(index===(showCadastros?2:Number(showSubscribers)))tab.setAttribute('aria-current','page');
    else tab.removeAttribute('aria-current');
   });
  }
@@ -1961,8 +1963,8 @@ if(pid!==null){
 } else if(mode==='admin'){
  document.title='Painel administrativo | Agency VIP';
  layout('Administração','<a href="#av-admin-area-switch">Áreas do painel</a>',
- '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><nav id="av-admin-area-switch" class="av-admin-area-switch" aria-label="Áreas do painel"><a href="#admin-anunciantes-painel" aria-current="page">Anunciantes</a><a href="#admin-assinantes">Assinantes</a></nav></header>'+
- '<section id="admin-anunciantes-painel" class="av-admin-pane" aria-label="Administração de anunciantes"><p class="av-admin-pane-note">Este painel é uma prévia sem login. Alterações de demonstração ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos de anunciantes"><a href="#admin-fila">Aprovações</a> · <a href="#admin-anunciantes">Busca</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos de anúncio</a></nav><p class="av-admin-notice" role="status" tabindex="-1"></p><div class="av-route-grid"><section class="av-surface av-section av-registration" id="admin-fila"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>Verificação privada</h2><p>A fila usa capturas fictícias feitas pela câmera neste navegador. Foto, documento e vídeo original são para conferência; só um recorte autorizado pode aparecer na prévia pública após a aprovação.</p></aside></div><section id="admin-anunciantes" class="av-surface av-section av-admin-find"><h2>Buscar anunciante</h2><div class="av-admin-find-fields"><label>Buscar por código, nome ou cidade<input id="av-admin-find" type="search" placeholder="Ex.: #2112-2, Modelo 02 ou Goiânia" autocomplete="off"></label><label>Anunciante<select id="av-admin-pick"></select></label></div><div class="av-admin-find-tools"><span id="av-admin-find-status" role="status"></span><a id="av-admin-profile-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública</a></div></section><div id="av-admin-console"></div></section>'+adminSubscriberPane());
+ '<header class="av-route-head"><div class="eyebrow">Área administrativa</div><h1>Painel <em>administrativo</em></h1><nav id="av-admin-area-switch" class="av-admin-area-switch" aria-label="Áreas do painel"><a href="#admin-anunciantes-painel" aria-current="page">Anunciantes</a><a href="#admin-assinantes">Assinantes</a><a href="#admin-cadastros">Cadastros</a></nav></header>'+
+ '<section id="admin-anunciantes-painel" class="av-admin-pane" aria-label="Administração de anunciantes"><p class="av-admin-pane-note">Este painel é uma prévia sem login. Alterações de demonstração ficam neste navegador.</p><nav class="av-links" aria-label="Atalhos de anunciantes"><a href="#admin-fila">Aprovações</a> · <a href="#admin-anunciantes">Busca</a> · <a href="#admin-valores">Valores</a> · <a href="#admin-acessos">Acessos</a> · <a href="#admin-avaliacoes">Avaliações</a> · <a href="#admin-planos">Planos de anúncio</a></nav><p class="av-admin-notice" role="status" tabindex="-1"></p><div class="av-route-grid"><section class="av-surface av-section av-registration" id="admin-fila"></section><aside class="av-surface av-section av-registration av-review-privacy"><h2>Verificação privada</h2><p>A fila usa capturas fictícias feitas pela câmera neste navegador. Foto, documento e vídeo original são para conferência; só um recorte autorizado pode aparecer na prévia pública após a aprovação.</p></aside></div><section id="admin-anunciantes" class="av-surface av-section av-admin-find"><h2>Buscar anunciante</h2><div class="av-admin-find-fields"><label>Buscar por código, nome ou cidade<input id="av-admin-find" type="search" placeholder="Ex.: #2112-2, Modelo 02 ou Goiânia" autocomplete="off"></label><label>Anunciante<select id="av-admin-pick"></select></label></div><div class="av-admin-find-tools"><span id="av-admin-find-status" role="status"></span><a id="av-admin-profile-link" target="_blank" rel="noopener noreferrer" hidden>Ver ficha pública</a></div></section><div id="av-admin-console"></div></section>'+adminSubscriberPane()+'<section id="admin-cadastros" class="av-admin-pane" aria-label="Cadastros de acesso" hidden></section>');
  bindAdminArea();
  bindReview(el('admin-fila'),true);
  bindConsole(el('av-admin-console'));
@@ -2064,4 +2066,5 @@ if(pid!==null){
 function scrollHash(){const target=el(location.hash.slice(1));if(target)target.scrollIntoView();}
 if(location.hash)requestAnimationFrame(scrollHash);
 })();
-</script></body></html>
+</script>{% if page.audience == 'admin' %}<link rel="stylesheet" href="./admin-cadastros.css?v=1"><script src="./admin-cadastros.js?v=1"></script>{% endif %}
+</body></html>

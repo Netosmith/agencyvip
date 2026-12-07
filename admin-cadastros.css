@@ -1,0 +1,10 @@
+#admin-cadastros .av-cad-note{margin:.7rem 0 1rem;padding:.75rem .9rem;border:1px solid var(--line);border-radius:.65rem;background:var(--paper)}
+#admin-cadastros .av-cadastro-form form{max-width:45rem}
+#admin-cadastros .av-cad-help{font-size:.92rem;color:var(--muted);margin:.3rem 0}
+#admin-cadastros .av-cad-actions{display:flex;align-items:center;flex-wrap:wrap;gap:.55rem}
+#admin-cadastros .av-cad-row{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;padding:.9rem 0;border-top:1px solid var(--line)}
+#admin-cadastros .av-cad-data{min-width:0}
+#admin-cadastros .av-cad-row h3{font-size:1.05rem;margin:0}
+#admin-cadastros .av-cad-mail{overflow-wrap:anywhere;margin:.2rem 0}
+#admin-cadastros .av-cad-pinned{color:var(--muted);font-size:.84rem}
+@media(max-width:610px){#admin-cadastros .av-cad-row{display:grid;align-items:start}}
