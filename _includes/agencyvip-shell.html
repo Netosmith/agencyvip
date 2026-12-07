@@ -239,6 +239,22 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-portrait-copy .av-profile-bio,#av-owner-bio{margin:.25rem 0 .45rem;white-space:pre-line;overflow-wrap:anywhere}
 .av-portrait-copy .av-profile-demo-note{margin:.25rem 0 .55rem;color:var(--muted);font-size:.78rem}
 .av-profile-blurb[hidden],.av-profile-bio[hidden]{display:none}
+
+.av-paid-showcase.section{padding:0;margin:0 0 1.3rem;scroll-margin-top:5rem}
+.av-paid-showcase .section-title{display:flex;align-items:end;gap:.5rem 1rem;flex-wrap:wrap;margin:0 0 .68rem}
+.av-paid-showcase .section-title h2{font:normal clamp(1.5rem,3vw,2.15rem)/1.1 var(--serif);margin:.18rem 0}
+.av-paid-showcase .section-title p{font-size:.84rem;margin:0;max-width:42ch}
+.av-paid-showcase .av-showcase-skip{font-size:.84rem;color:var(--gold);text-decoration:underline;text-underline-offset:.18rem;margin-inline-start:auto}
+.av-paid-showcase .cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.75rem}
+.av-paid-showcase .promo-card{height:auto;border-color:var(--edge)}
+.av-paid-showcase .promo-card>img{height:clamp(94px,12vw,155px);min-height:0;object-fit:cover}
+.av-paid-showcase .promo-copy{padding:.6rem .78rem .72rem}.av-paid-showcase .promo-copy h3{font-size:1.14rem;margin:.14rem 0 .22rem}
+.av-paid-showcase .promo-copy p{font-size:.82rem;line-height:1.35;margin:.2rem 0 .4rem;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.av-paid-showcase .promo-copy .btn{min-height:36px;padding:.32rem .62rem;margin:0}
+.av-paid-showcase .promo-credit{margin:.22rem 0;font-size:.69rem}
+.av-paid-showcase .showcase-note{margin:.28rem 0 0;font-size:.75rem}
+#av-vitrine-title{scroll-margin-top:5rem}
+@media(max-width:650px){.av-paid-showcase.section{margin-bottom:1rem}.av-paid-showcase .cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82%,290px);overflow-x:auto;scroll-snap-type:x mandatory;padding:.1rem .1rem .4rem;overscroll-behavior-x:contain}.av-paid-showcase .cards>div{scroll-snap-align:start}.av-paid-showcase .av-showcase-skip{margin-inline-start:0}}
 </style>
 </head>
 <body>
@@ -387,6 +403,7 @@ const art=[...document.querySelectorAll('.portfolio-art')];
 const promo=[...document.querySelectorAll('.promo-card img')].map((x,i)=>({src:x.getAttribute('src'),fallback:x.dataset.fallback,alt:x.alt,credit:['Franco Debartolo','Andrii Solok','Matt Richmond'][i],url:x.closest('article').nextElementSibling?.querySelector('a')?.href}));
 const cover=art.map(x=>x.outerHTML.replace('class="portfolio-art"','class="portfolio-art av-profile-cover"'));
 const catalog=document.getElementById('vitrine');
+const paidShowcase=document.getElementById('destaques');
 cover.push(cover[0].replace('>01</span>','>07</span>'));
 const panels=['planos','verificacao'].map(id=>document.getElementById(id));
 const link=(id,isSub=false)=>routes[isSub?'assinante':'visitante']+'?perfil='+id;
@@ -802,15 +819,43 @@ function refreshCardBlurbs(){
   line.textContent=readCardBlurb(id);line.hidden=!line.textContent;
  });
 }
+const featuredDemoIds=['01','02','03'];
+function mountPaidShowcase(){
+ paidShowcase.classList.remove('wrap');
+ paidShowcase.classList.add('av-paid-showcase');
+ paidShowcase.setAttribute('aria-labelledby','av-featured-title');
+ const header=paidShowcase.querySelector('.section-title');
+ header.querySelector('.eyebrow').textContent='Visibilidade extra';
+ header.querySelector('h2').id='av-featured-title';
+ header.querySelector('p').textContent='Espaço reservado a quem contrata o Destaque Fixo. Perfis de demonstração.';
+ const skip=document.createElement('a');skip.href='#av-vitrine-title';skip.className='av-showcase-skip';skip.textContent='Ir para a vitrine';header.append(skip);
+ paidShowcase.querySelectorAll('.promo-card').forEach((card,i)=>{
+  const id=featuredDemoIds[i];if(!id)return;
+  card.querySelector('.promo-label').textContent='Destaque fixo';
+  card.querySelector('.demo').textContent=[demoLocation[id].city,demoLocation[id].district].filter(Boolean).join(' / ');
+  card.querySelector('h3').textContent='Modelo '+id;
+  const button=card.querySelector('button[data-dialog]'), open=document.createElement('a');
+  open.href=link(id,sub);open.target='_blank';open.rel='noopener noreferrer';open.className=button.className;
+  open.setAttribute('aria-label','Abrir Modelo '+id+' em destaque em nova aba');
+  open.textContent='Ver perfil';button.replaceWith(open);
+ });
+ catalog.prepend(paidShowcase);
+}
+function refreshShowcaseCopy(){
+ paidShowcase.querySelectorAll('.promo-copy > p').forEach((p,i)=>{
+  p.textContent=readCardBlurb(featuredDemoIds[i]);p.hidden=!p.textContent;
+ });
+}
 function bindCatalog(){
+ mountPaidShowcase();
  const refreshFilters=catalogFilters();
- const sync=()=>{refreshMockCard();refreshCardPrices();assignCarousels();refreshFilters();refreshCardBlurbs();refreshCardPulse();};
+ const sync=()=>{refreshMockCard();refreshCardPrices();assignCarousels();refreshFilters();refreshCardBlurbs();refreshCardPulse();refreshShowcaseCopy();};
  sync();
  window.addEventListener('storage',e=>{
   if(e.key===reviewKey||e.key===null)sync();
   else if(e.key===avRateKey)refreshCardPrices();
   else if(e.key===coverChoiceKey)assignCarousels();
-  else if(e.key===cardBlurbKey||e.key===profileCopyKey)refreshCardBlurbs();
+  else if(e.key===cardBlurbKey||e.key===profileCopyKey){refreshCardBlurbs();refreshShowcaseCopy();}
   else if(e.key===adminKey)refreshCardPulse();
  });
 }
