@@ -255,6 +255,9 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-paid-showcase .showcase-note{margin:.28rem 0 0;font-size:.75rem}
 #av-vitrine-title{scroll-margin-top:5rem}
 @media(max-width:650px){.av-paid-showcase.section{margin-bottom:1rem}.av-paid-showcase .cards{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:min(82%,290px);overflow-x:auto;scroll-snap-type:x mandatory;padding:.1rem .1rem .4rem;overscroll-behavior-x:contain}.av-paid-showcase .cards>div{scroll-snap-align:start}.av-paid-showcase .av-showcase-skip{margin-inline-start:0}}
+
+.av-paid-showcase[hidden],.av-paid-showcase .cards>[hidden]{display:none!important}
+.av-catalog-first .av-catalog-heading{margin-top:.65rem}
 </style>
 </head>
 <body>
@@ -683,6 +686,7 @@ function catalogFilters(){
   cards.forEach(({card,data})=>{const match=matchesFilters(data,gender.value,state.value,city.value);card.hidden=!match;if(match)shown++;});
   result.textContent=shown===1?'1 perfil de exemplo':shown+' perfis de exemplo';
   empty.hidden=shown!==0;
+  filterPaidShowcase(gender.value,state.value,city.value);
  }
  function sync(){
   cards=[...catalog.querySelectorAll('.portfolio-card')].map(card=>{
@@ -831,6 +835,7 @@ function mountPaidShowcase(){
  const skip=document.createElement('a');skip.href='#av-vitrine-title';skip.className='av-showcase-skip';skip.textContent='Ir para a vitrine';header.append(skip);
  paidShowcase.querySelectorAll('.promo-card').forEach((card,i)=>{
   const id=featuredDemoIds[i];if(!id)return;
+  card.parentElement.dataset.featuredId=id;
   card.querySelector('.promo-label').textContent='Destaque fixo';
   card.querySelector('.demo').textContent=[demoLocation[id].city,demoLocation[id].district].filter(Boolean).join(' / ');
   card.querySelector('h3').textContent='Modelo '+id;
@@ -839,7 +844,20 @@ function mountPaidShowcase(){
   open.setAttribute('aria-label','Abrir Modelo '+id+' em destaque em nova aba');
   open.textContent='Ver perfil';button.replaceWith(open);
  });
- catalog.prepend(paidShowcase);
+ const filters=catalog.querySelector('.av-filter-wrap'), heading=catalog.querySelector('.av-catalog-heading');
+ filters.after(paidShowcase,heading);
+}
+function filterPaidShowcase(gender,state,city){
+ let shown=0;
+ paidShowcase.querySelectorAll('[data-featured-id]').forEach(slot=>{
+  const match=matchesFilters(demoLocation[slot.dataset.featuredId],gender,state,city);
+  slot.hidden=!match;if(match)shown++;
+ });
+ paidShowcase.hidden=shown===0;
+ const regional=city?city.split('|')[1]:demoStates[state];
+ paidShowcase.querySelector('.section-title p').textContent=regional
+  ? 'Destaque Fixo em '+regional+' · Perfis de demonstração.'
+  : 'Espaço reservado a quem contrata o Destaque Fixo. Perfis de demonstração.';
 }
 function refreshShowcaseCopy(){
  paidShowcase.querySelectorAll('.promo-copy > p').forEach((p,i)=>{
