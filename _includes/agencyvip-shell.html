@@ -457,6 +457,8 @@ html[data-av-color=dark] dialog::backdrop{background:#070911b8}
 .av-contact-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}
 .av-contact-fields label{display:grid;min-width:0;gap:.3rem}
 .av-contact-actions a.btn{display:inline-flex;gap:.42rem;align-items:center;min-height:44px}
+#contato .av-contact-actions .av-profile-whatsapp{background:#157746;border-color:#0c6035;color:#fff}
+#contato .av-contact-actions .av-profile-whatsapp:hover,#contato .av-contact-actions .av-profile-whatsapp:focus-visible{background:#11643b;border-color:#0c6035;color:#fff}
 .av-contact-actions a.btn svg,.av-whats-shortcut svg{display:block;width:22px;height:22px;flex:none}
 .av-featured-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem}
 .av-whats-shortcut,.av-whats-shortcut:visited{margin-inline-start:auto;position:relative;z-index:4;display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:#157746;color:#fff;border:1px solid #0c6035;box-shadow:0 2px 7px #0e563239}
@@ -1541,7 +1543,7 @@ const contactIcons={
 };
 function contactAction(kind,n,id,minute,compact=false){
  const isWhats=kind==='whatsapp', a=document.createElement('a');
- a.className=compact?'av-whats-shortcut':'btn '+(isWhats?'primary':'outline');
+ a.className=compact?'av-whats-shortcut':'btn '+(isWhats?'primary av-profile-whatsapp':'outline');
  const label=isWhats?'Conversar pelo WhatsApp':'Ligar';
  a.setAttribute('aria-label',compact?label+' do perfil '+id:label);
  a.innerHTML=contactIcons[kind];if(!compact)a.append(' '+(isWhats?'WhatsApp':'Ligar'));
